@@ -40,7 +40,7 @@
       font-family: "Playfair Display", Georgia, serif;
       font-size: 1.6rem;
     }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
     button, select, input, textarea {
       font: inherit;
       border-radius: 8px;
@@ -63,7 +63,25 @@
       border-color: #e5b8b8;
       background: #fff7f7;
     }
-    main { max-width: 1120px; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
+    .auth-bar {
+      max-width: 1120px;
+      margin: 1rem auto 0;
+      padding: 0 1.25rem;
+    }
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .auth-fields { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .sync-status { font-size: 0.85rem; color: var(--muted); }
+    main { max-width: 1120px; margin: 1.25rem auto; padding: 0 1.25rem 3rem; }
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -144,6 +162,22 @@
       <button id="resetBtn">Reset Samples</button>
     </div>
   </header>
+
+  <div class="auth-bar">
+    <div class="auth-card">
+      <div id="signedOutControls" class="auth-fields">
+        <input id="emailInput" type="email" placeholder="Account email" />
+        <input id="passwordInput" type="password" placeholder="Password (6+ chars)" />
+        <button class="primary" id="signInBtn" type="button">Sign In</button>
+        <button id="signUpBtn" type="button">Create Account</button>
+      </div>
+      <div id="signedInControls" class="auth-fields" style="display:none;">
+        <span id="userEmailLabel" style="font-weight:600;color:var(--forest);"></span>
+        <button id="signOutBtn" type="button">Sign Out</button>
+      </div>
+      <div class="sync-status" id="syncStatus">Local-only mode (sign in to sync phone &amp; computer)</div>
+    </div>
+  </div>
 
   <main>
     <section class="stats" id="stats"></section>
@@ -227,11 +261,43 @@
     </form>
   </dialog>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      getDocs,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAxgbaqrAFPVLmW38Ky4Wp6iBJRjp7clws",
+      authDomain: "shelfmark-c18cc.firebaseapp.com",
+      projectId: "shelfmark-c18cc",
+      storageBucket: "shelfmark-c18cc.firebasestorage.app",
+      messagingSenderId: "849142265982",
+      appId: "1:849142265982:web:2f2d0ded75797a51ff002f",
+      measurementId: "G-1EZBD2J0GB"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
     const STORAGE_KEY = "shelfmark_library_v4";
     const SAMPLES = [
       {
-        id: crypto.randomUUID(),
+        id: "sample-dune-messiah",
         title: "Dune Messiah",
         author: "Frank Herbert",
         year: 1970,
@@ -248,7 +314,10 @@
       }
     ];
 
-    let books = loadBooks();
+    let books = loadLocalBooks();
+    let currentUser = null;
+    let unsubscribeBooks = null;
+
     const els = {
       stats: document.getElementById("stats"),
       grid: document.getElementById("bookGrid"),
@@ -256,10 +325,14 @@
       readFilter: document.getElementById("readFilter"),
       conditionFilter: document.getElementById("conditionFilter"),
       dialog: document.getElementById("bookDialog"),
-      form: document.getElementById("bookForm")
+      form: document.getElementById("bookForm"),
+      signedOut: document.getElementById("signedOutControls"),
+      signedIn: document.getElementById("signedInControls"),
+      userEmail: document.getElementById("userEmailLabel"),
+      syncStatus: document.getElementById("syncStatus")
     };
 
-    function loadBooks() {
+    function loadLocalBooks() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(SAMPLES);
@@ -269,13 +342,43 @@
       }
     }
 
-    function saveBooks() {
+    function saveLocalBooks() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+    }
+
+    function userBooksCol(uid) {
+      return collection(db, "users", uid, "books");
+    }
+
+    async function upsertBook(entry) {
+      if (currentUser) {
+        await setDoc(doc(db, "users", currentUser.uid, "books", entry.id), entry);
+      } else {
+        const idx = books.findIndex(x => x.id === entry.id);
+        if (idx >= 0) books[idx] = entry;
+        else books.unshift(entry);
+        saveLocalBooks();
+        render();
+      }
+    }
+
+    async function removeBook(id) {
+      if (currentUser) {
+        await deleteDoc(doc(db, "users", currentUser.uid, "books", id));
+      } else {
+        books = books.filter(x => x.id !== id);
+        saveLocalBooks();
+        render();
+      }
     }
 
     function ebaySoldUrl(b) {
       const q = encodeURIComponent(b.isbn || `${b.title} ${b.author}`);
       return `https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`;
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
     function render() {
@@ -330,45 +433,41 @@
               <a href="${bfUrl}" target="_blank" rel="noopener">BookFinder</a>
             </div>
             <div class="card-actions">
-              <button onclick="editBook('${b.id}')">Edit</button>
-              <button class="danger" onclick="deleteBook('${b.id}')">Delete</button>
+              <button data-edit="${b.id}">Edit</button>
+              <button class="danger" data-delete="${b.id}">Delete</button>
             </div>
           </article>
         `;
       }).join("") || `<p class="meta">No matching books.</p>`;
     }
 
-    function escapeHtml(s) {
-      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    }
-
-    window.editBook = function(id) {
-      const b = books.find(x => x.id === id);
-      if (!b) return;
-      document.getElementById("dialogTitle").textContent = "Edit Book";
-      document.getElementById("bookId").value = b.id;
-      document.getElementById("title").value = b.title || "";
-      document.getElementById("author").value = b.author || "";
-      document.getElementById("year").value = b.year || "";
-      document.getElementById("isbn").value = b.isbn || "";
-      document.getElementById("format").value = b.format || "Hardcover";
-      document.getElementById("shelf").value = b.shelf || "";
-      document.getElementById("condition").value = b.condition || "Very Good";
-      document.getElementById("jacket").value = b.jacket || "Intact / Fine";
-      document.getElementById("rating").value = String(b.rating || 0);
-      document.getElementById("valLow").value = b.valLow ?? "";
-      document.getElementById("valHigh").value = b.valHigh ?? "";
-      document.getElementById("isRead").checked = Boolean(b.isRead);
-      document.getElementById("notes").value = b.notes || "";
-      els.dialog.showModal();
-    };
-
-    window.deleteBook = function(id) {
-      if (!confirm("Remove this book from ShelfMark?")) return;
-      books = books.filter(x => x.id !== id);
-      saveBooks();
-      render();
-    };
+    els.grid.addEventListener("click", async e => {
+      const editId = e.target.dataset.edit;
+      const delId = e.target.dataset.delete;
+      if (editId) {
+        const b = books.find(x => x.id === editId);
+        if (!b) return;
+        document.getElementById("dialogTitle").textContent = "Edit Book";
+        document.getElementById("bookId").value = b.id;
+        document.getElementById("title").value = b.title || "";
+        document.getElementById("author").value = b.author || "";
+        document.getElementById("year").value = b.year || "";
+        document.getElementById("isbn").value = b.isbn || "";
+        document.getElementById("format").value = b.format || "Hardcover";
+        document.getElementById("shelf").value = b.shelf || "";
+        document.getElementById("condition").value = b.condition || "Very Good";
+        document.getElementById("jacket").value = b.jacket || "Intact / Fine";
+        document.getElementById("rating").value = String(b.rating || 0);
+        document.getElementById("valLow").value = b.valLow ?? "";
+        document.getElementById("valHigh").value = b.valHigh ?? "";
+        document.getElementById("isRead").checked = Boolean(b.isRead);
+        document.getElementById("notes").value = b.notes || "";
+        els.dialog.showModal();
+      } else if (delId) {
+        if (!confirm("Remove this book from ShelfMark?")) return;
+        await removeBook(delId);
+      }
+    });
 
     document.getElementById("addBtn").addEventListener("click", () => {
       els.form.reset();
@@ -379,7 +478,7 @@
 
     document.getElementById("cancelBtn").addEventListener("click", () => els.dialog.close());
 
-    els.form.addEventListener("submit", e => {
+    els.form.addEventListener("submit", async e => {
       e.preventDefault();
       const id = document.getElementById("bookId").value || crypto.randomUUID();
       const entry = {
@@ -398,12 +497,8 @@
         isRead: document.getElementById("isRead").checked,
         notes: document.getElementById("notes").value.trim()
       };
-      const idx = books.findIndex(x => x.id === id);
-      if (idx >= 0) books[idx] = entry;
-      else books.unshift(entry);
-      saveBooks();
+      await upsertBook(entry);
       els.dialog.close();
-      render();
     });
 
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
@@ -416,11 +511,74 @@
       URL.revokeObjectURL(url);
     });
 
-    document.getElementById("resetBtn").addEventListener("click", () => {
+    document.getElementById("resetBtn").addEventListener("click", async () => {
       if (!confirm("Reset to sample data?")) return;
-      books = structuredClone(SAMPLES);
-      saveBooks();
-      render();
+      for (const sample of SAMPLES) {
+        await upsertBook(structuredClone(sample));
+      }
+      if (!currentUser) {
+        books = structuredClone(SAMPLES);
+        saveLocalBooks();
+        render();
+      }
+    });
+
+    document.getElementById("signUpBtn").addEventListener("click", async () => {
+      const email = document.getElementById("emailInput").value.trim();
+      const pass = document.getElementById("passwordInput").value;
+      try {
+        await createUserWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.getElementById("signInBtn").addEventListener("click", async () => {
+      const email = document.getElementById("emailInput").value.trim();
+      const pass = document.getElementById("passwordInput").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, async user => {
+      if (unsubscribeBooks) {
+        unsubscribeBooks();
+        unsubscribeBooks = null;
+      }
+      currentUser = user;
+      if (user) {
+        els.signedOut.style.display = "none";
+        els.signedIn.style.display = "flex";
+        els.userEmail.textContent = user.email;
+        els.syncStatus.textContent = "Synced to Firestore";
+
+        const colRef = userBooksCol(user.uid);
+        const existing = await getDocs(colRef);
+        if (existing.empty && books.length) {
+          for (const b of books) {
+            await setDoc(doc(colRef, b.id), b);
+          }
+        }
+        unsubscribeBooks = onSnapshot(colRef, snap => {
+          books = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveLocalBooks();
+          render();
+        });
+      } else {
+        els.signedOut.style.display = "flex";
+        els.signedIn.style.display = "none";
+        els.userEmail.textContent = "";
+        els.syncStatus.textContent = "Local-only mode (sign in to sync phone & computer)";
+        books = loadLocalBooks();
+        render();
+      }
     });
 
     [els.search, els.readFilter, els.conditionFilter].forEach(el => el.addEventListener("input", render));

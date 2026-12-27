@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ShelfMark — Personal Library</title>
+  <title>ShelfMark — Personal Library Tracker</title>
+  <link rel="icon" type="image/png" href="logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
@@ -11,14 +12,14 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
-      --bg: #FAF7F2;
+      --bg: #F5F7FA;
       --surface: #FFFFFF;
-      --forest: #1F3A32;
-      --terracotta: #B85D43;
-      --gold: #C49A45;
-      --ink: #1D2421;
-      --muted: #5F6A65;
-      --border: #E5DDD0;
+      --forest: #1B365D;
+      --terracotta: #D96B27;
+      --gold: #E08A3C;
+      --ink: #102033;
+      --muted: #4B5D73;
+      --border: #D6DFEA;
     }
     * { box-sizing: border-box; }
     body {
@@ -29,7 +30,7 @@
     }
     header {
       background: var(--forest);
-      color: #FAF7F2;
+      color: #F5F7FA;
       padding: 1.25rem 1.5rem;
       display: flex;
       flex-wrap: wrap;
@@ -37,10 +38,29 @@
       align-items: center;
       justify-content: space-between;
     }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 11px;
+      background: #FFFFFF;
+      padding: 4px;
+      object-fit: contain;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
     h1 {
       margin: 0;
       font-family: "Playfair Display", Georgia, serif;
       font-size: 1.6rem;
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      opacity: 0.9;
     }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
     button, select, input, textarea {
@@ -131,7 +151,7 @@
       font-size: 0.75rem;
       padding: 0.2rem 0.5rem;
       border-radius: 999px;
-      background: #F2ECE1;
+      background: #E8EEF5;
       color: var(--forest);
     }
     .stars { color: var(--gold); font-size: 1rem; }
@@ -169,9 +189,12 @@
 </head>
 <body>
   <header>
-    <div>
-      <h1>ShelfMark</h1>
-      <div style="font-size:0.85rem;opacity:0.85;">Personal Library, Condition &amp; Sold-Comp Tracker</div>
+    <div class="brand">
+      <img src="logo.png" alt="ShelfMark logo" class="brand-logo" />
+      <div>
+        <h1>ShelfMark</h1>
+        <div class="subtitle">Personal Library Tracker</div>
+      </div>
     </div>
     <div class="actions">
       <button class="primary" id="addBtn">+ Add / Scan Book</button>

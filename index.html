@@ -7,6 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #FAF7F2;
@@ -63,11 +65,8 @@
       border-color: #e5b8b8;
       background: #fff7f7;
     }
-    .auth-bar {
-      max-width: 1120px;
-      margin: 1rem auto 0;
-      padding: 0 1.25rem;
-    }
+    .auth-bar, main { max-width: 1120px; margin: 1rem auto; padding: 0 1.25rem; }
+    main { padding-bottom: 3rem; }
     .auth-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -81,7 +80,6 @@
     }
     .auth-fields { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
     .sync-status { font-size: 0.85rem; color: var(--muted); }
-    main { max-width: 1120px; margin: 1.25rem auto; padding: 0 1.25rem 3rem; }
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -117,6 +115,15 @@
       flex-direction: column;
       gap: 0.55rem;
     }
+    .cover {
+      width: 72px;
+      height: 108px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      float: right;
+      margin-left: 0.65rem;
+    }
     .title { font-family: "Playfair Display", Georgia, serif; font-size: 1.15rem; margin: 0; }
     .meta { color: var(--muted); font-size: 0.88rem; }
     .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -135,10 +142,20 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 1.25rem;
-      max-width: 560px;
+      max-width: 600px;
       width: calc(100% - 2rem);
       background: var(--bg);
     }
+    .scan-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+    .scan-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    #reader { width: 100%; max-width: 360px; margin-top: 0.6rem; }
+    .lookup-status { font-size: 0.82rem; color: var(--muted); margin-top: 0.4rem; }
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -157,7 +174,7 @@
       <div style="font-size:0.85rem;opacity:0.85;">Personal Library, Condition &amp; Sold-Comp Tracker</div>
     </div>
     <div class="actions">
-      <button class="primary" id="addBtn">+ Add Book</button>
+      <button class="primary" id="addBtn">+ Add / Scan Book</button>
       <button id="exportJsonBtn">Export JSON</button>
       <button id="resetBtn">Reset Samples</button>
     </div>
@@ -181,7 +198,6 @@
 
   <main>
     <section class="stats" id="stats"></section>
-
     <section class="toolbar">
       <input id="searchInput" placeholder="Search title, author, ISBN, shelf..." />
       <select id="readFilter">
@@ -198,19 +214,38 @@
         <option value="Fair">Fair</option>
       </select>
     </section>
-
     <section class="grid" id="bookGrid"></section>
   </main>
 
   <dialog id="bookDialog">
     <form id="bookForm">
-      <h2 id="dialogTitle" style="margin:0 0 0.85rem;font-family:'Playfair Display',serif;">Add Book</h2>
+      <h2 id="dialogTitle" style="margin:0 0 0.75rem;font-family:'Playfair Display',serif;">Add / Scan Book</h2>
       <input type="hidden" id="bookId" />
+      <input type="hidden" id="coverUrl" />
+
+      <div class="scan-box">
+        <div class="scan-row">
+          <button type="button" id="toggleScannerBtn">Scan Barcode</button>
+          <button type="button" id="stopScannerBtn" style="display:none;">Stop Camera</button>
+          <label style="flex-direction:row;align-items:center;gap:0.35rem;margin:0;cursor:pointer;">
+            <span>Scan Cover Photo</span>
+            <input type="file" id="coverFileInput" accept="image/*" capture="environment" style="display:none;" />
+          </label>
+        </div>
+        <div id="reader"></div>
+        <div class="lookup-status" id="lookupStatus">Tip: Enter an ISBN below and click Lookup, or scan a barcode / cover photo.</div>
+      </div>
+
       <div class="form-grid">
+        <label class="full">ISBN (auto-fills details)
+          <div style="display:flex;gap:0.4rem;">
+            <input id="isbn" placeholder="9780441172719" style="flex:1;" />
+            <button type="button" id="lookupIsbnBtn">Lookup</button>
+          </div>
+        </label>
         <label class="full">Title* <input id="title" required /></label>
         <label>Author* <input id="author" required /></label>
         <label>Year Published <input id="year" type="number" /></label>
-        <label>ISBN <input id="isbn" placeholder="978..." /></label>
         <label>Format
           <select id="format">
             <option>Hardcover</option>
@@ -264,20 +299,10 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getAuth,
-      onAuthStateChanged,
-      createUserWithEmailAndPassword,
-      signInWithEmailAndPassword,
-      signOut
+      getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      deleteDoc,
-      getDocs,
-      onSnapshot
+      getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -303,6 +328,7 @@
         year: 1970,
         isbn: "0399106954",
         format: "Hardcover",
+        coverUrl: "",
         shelf: "Study - Top Shelf",
         condition: "Very Good",
         jacket: "Clipped / Worn",
@@ -317,6 +343,8 @@
     let books = loadLocalBooks();
     let currentUser = null;
     let unsubscribeBooks = null;
+    let html5QrCode = null;
+    let lookupTimer = null;
 
     const els = {
       stats: document.getElementById("stats"),
@@ -329,34 +357,30 @@
       signedOut: document.getElementById("signedOutControls"),
       signedIn: document.getElementById("signedInControls"),
       userEmail: document.getElementById("userEmailLabel"),
-      syncStatus: document.getElementById("syncStatus")
+      syncStatus: document.getElementById("syncStatus"),
+      lookupStatus: document.getElementById("lookupStatus"),
+      toggleScannerBtn: document.getElementById("toggleScannerBtn"),
+      stopScannerBtn: document.getElementById("stopScannerBtn"),
+      coverFileInput: document.getElementById("coverFileInput")
     };
 
     function loadLocalBooks() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(SAMPLES);
-        return JSON.parse(raw);
+        return raw ? JSON.parse(raw) : structuredClone(SAMPLES);
       } catch {
         return structuredClone(SAMPLES);
       }
     }
-
-    function saveLocalBooks() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
-    }
-
-    function userBooksCol(uid) {
-      return collection(db, "users", uid, "books");
-    }
+    function saveLocalBooks() { localStorage.setItem(STORAGE_KEY, JSON.stringify(books)); }
+    function userBooksCol(uid) { return collection(db, "users", uid, "books"); }
 
     async function upsertBook(entry) {
       if (currentUser) {
         await setDoc(doc(db, "users", currentUser.uid, "books", entry.id), entry);
       } else {
         const idx = books.findIndex(x => x.id === entry.id);
-        if (idx >= 0) books[idx] = entry;
-        else books.unshift(entry);
+        if (idx >= 0) books[idx] = entry; else books.unshift(entry);
         saveLocalBooks();
         render();
       }
@@ -372,11 +396,144 @@
       }
     }
 
+    function normalizeIsbn(raw) { return (raw || "").replace(/[^0-9X]/gi, "").toUpperCase(); }
+
+    async function lookupByIsbn(rawIsbn) {
+      const isbn = normalizeIsbn(rawIsbn);
+      if (!isbn) return;
+      els.lookupStatus.textContent = `Looking up ISBN ${isbn}...`;
+      try {
+        const olRes = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
+        const olData = await olRes.json();
+        const book = olData[`ISBN:${isbn}`];
+        if (book) {
+          if (book.title && !document.getElementById("title").value) document.getElementById("title").value = book.title;
+          if (book.authors?.[0]?.name && !document.getElementById("author").value) {
+            document.getElementById("author").value = book.authors.map(a => a.name).join(", ");
+          }
+          const yr = (book.publish_date || "").match(/\d{4}/)?.[0];
+          if (yr && !document.getElementById("year").value) document.getElementById("year").value = yr;
+          const cover = book.cover?.large || book.cover?.medium || `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
+          document.getElementById("coverUrl").value = cover;
+          els.lookupStatus.textContent = `Filled from Open Library: ${book.title || isbn}`;
+          return;
+        }
+        const gbRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+        const gbData = await gbRes.json();
+        const info = gbData.items?.[0]?.volumeInfo;
+        if (info) {
+          if (info.title) document.getElementById("title").value = info.title;
+          if (info.authors?.length) document.getElementById("author").value = info.authors.join(", ");
+          const yr = (info.publishedDate || "").match(/\d{4}/)?.[0];
+          if (yr) document.getElementById("year").value = yr;
+          const cover = info.imageLinks?.thumbnail?.replace("http://", "https://") || "";
+          document.getElementById("coverUrl").value = cover;
+          els.lookupStatus.textContent = `Filled from Google Books: ${info.title || isbn}`;
+          return;
+        }
+        els.lookupStatus.textContent = `No record found for ${isbn}; enter details manually.`;
+      } catch {
+        els.lookupStatus.textContent = "Lookup failed (offline or blocked); enter details manually.";
+      }
+    }
+
+    async function stopScanner() {
+      if (html5QrCode) {
+        try { await html5QrCode.stop(); await html5QrCode.clear(); } catch {}
+        html5QrCode = null;
+      }
+      els.toggleScannerBtn.style.display = "inline-block";
+      els.stopScannerBtn.style.display = "none";
+    }
+
+    els.toggleScannerBtn.addEventListener("click", async () => {
+      if (!window.Html5Qrcode) {
+        els.lookupStatus.textContent = "Barcode library failed to load; type ISBN instead.";
+        return;
+      }
+      await stopScanner();
+      html5QrCode = new Html5Qrcode("reader");
+      els.toggleScannerBtn.style.display = "none";
+      els.stopScannerBtn.style.display = "inline-block";
+      els.lookupStatus.textContent = "Point camera at the ISBN barcode on the back cover...";
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 120 } },
+          async decodedText => {
+            const cleaned = normalizeIsbn(decodedText);
+            if (!cleaned) return;
+            document.getElementById("isbn").value = cleaned;
+            await stopScanner();
+            await lookupByIsbn(cleaned);
+          }
+        );
+      } catch {
+        els.lookupStatus.textContent = "Camera unavailable here (check HTTPS & browser permission).";
+        await stopScanner();
+      }
+    });
+
+    els.stopScannerBtn.addEventListener("click", stopScanner);
+
+    els.coverFileInput.addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file || !window.Tesseract) return;
+      els.lookupStatus.textContent = "Reading text from cover photo (OCR)...";
+      try {
+        const { data } = await Tesseract.recognize(file, "eng");
+        const lines = (data.text || "").split("\n").map(s => s.trim()).filter(Boolean);
+        const isbnMatch = (data.text || "").match(/(?:97[89][-\s]?)?\d[-\s]?\d{1,5}[-\s]?\d{1,7}[-\s]?[\dX]/i)?.[0];
+        if (isbnMatch) {
+          const cleaned = normalizeIsbn(isbnMatch);
+          document.getElementById("isbn").value = cleaned;
+          await lookupByIsbn(cleaned);
+          return;
+        }
+        const query = lines.slice(0, 3).join(" ");
+        if (!query) {
+          els.lookupStatus.textContent = "Couldn't read cover text; enter ISBN or title.";
+          return;
+        }
+        const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=1`);
+        const json = await res.json();
+        const info = json.items?.[0]?.volumeInfo;
+        if (info) {
+          document.getElementById("title").value = info.title || lines[0] || "";
+          document.getElementById("author").value = info.authors?.join(", ") || "";
+          const yr = (info.publishedDate || "").match(/\d{4}/)?.[0];
+          if (yr) document.getElementById("year").value = yr;
+          const isbn13 = info.industryIdentifiers?.find(x => x.type === "ISBN_13")?.identifier
+            || info.industryIdentifiers?.[0]?.identifier || "";
+          if (isbn13) document.getElementById("isbn").value = isbn13;
+          document.getElementById("coverUrl").value = info.imageLinks?.thumbnail?.replace("http://", "https://") || "";
+          els.lookupStatus.textContent = `Matched cover via OCR: ${info.title}`;
+        } else {
+          document.getElementById("title").value = lines[0] || "";
+          els.lookupStatus.textContent = "OCR captured title text; verify author and details.";
+        }
+      } catch {
+        els.lookupStatus.textContent = "Cover OCR failed; try a clearer photo or ISBN lookup.";
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    document.getElementById("lookupIsbnBtn").addEventListener("click", () => {
+      lookupByIsbn(document.getElementById("isbn").value);
+    });
+    document.getElementById("isbn").addEventListener("input", e => {
+      clearTimeout(lookupTimer);
+      const cleaned = normalizeIsbn(e.target.value);
+      if (cleaned.length === 10 || cleaned.length === 13) {
+        lookupTimer = setTimeout(() => lookupByIsbn(cleaned), 350);
+      }
+    });
+
     function ebaySoldUrl(b) {
       const q = encodeURIComponent(b.isbn || `${b.title} ${b.author}`);
       return `https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`;
     }
-
     function escapeHtml(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
@@ -385,7 +542,6 @@
       const q = els.search.value.trim().toLowerCase();
       const rf = els.readFilter.value;
       const cf = els.conditionFilter.value;
-
       const total = books.length;
       const readCount = books.filter(b => b.isRead).length;
       const estMid = books.reduce((sum, b) => {
@@ -409,13 +565,12 @@
       });
 
       els.grid.innerHTML = filtered.map(b => {
-        const valText = (b.valLow || b.valHigh)
-          ? `$${b.valLow || 0}–$${b.valHigh || b.valLow}`
-          : "No est.";
+        const valText = (b.valLow || b.valHigh) ? `$${b.valLow || 0}–$${b.valHigh || b.valLow}` : "No est.";
         const abeUrl = `https://www.abebooks.com/servlet/SearchResults?kn=${encodeURIComponent(b.isbn || `${b.title} ${b.author}`)}`;
         const bfUrl = `https://www.bookfinder.com/search/?isbn=${encodeURIComponent(b.isbn || "")}&title=${encodeURIComponent(b.title)}&author=${encodeURIComponent(b.author)}&mode=sr&st=sr&ac=qr`;
         return `
           <article class="card">
+            ${b.coverUrl ? `<img class="cover" src="${escapeHtml(b.coverUrl)}" alt="${escapeHtml(b.title)} cover" />` : ""}
             <h3 class="title">${escapeHtml(b.title)}</h3>
             <div class="meta">${escapeHtml(b.author)}${b.year ? ` · ${b.year}` : ""}</div>
             <div class="badges">
@@ -449,6 +604,7 @@
         if (!b) return;
         document.getElementById("dialogTitle").textContent = "Edit Book";
         document.getElementById("bookId").value = b.id;
+        document.getElementById("coverUrl").value = b.coverUrl || "";
         document.getElementById("title").value = b.title || "";
         document.getElementById("author").value = b.author || "";
         document.getElementById("year").value = b.year || "";
@@ -462,6 +618,7 @@
         document.getElementById("valHigh").value = b.valHigh ?? "";
         document.getElementById("isRead").checked = Boolean(b.isRead);
         document.getElementById("notes").value = b.notes || "";
+        els.lookupStatus.textContent = "Edit any field or look up by ISBN.";
         els.dialog.showModal();
       } else if (delId) {
         if (!confirm("Remove this book from ShelfMark?")) return;
@@ -472,22 +629,29 @@
     document.getElementById("addBtn").addEventListener("click", () => {
       els.form.reset();
       document.getElementById("bookId").value = "";
-      document.getElementById("dialogTitle").textContent = "Add Book";
+      document.getElementById("coverUrl").value = "";
+      document.getElementById("dialogTitle").textContent = "Add / Scan Book";
+      els.lookupStatus.textContent = "Tip: Enter an ISBN below and click Lookup, or scan a barcode / cover photo.";
       els.dialog.showModal();
     });
 
-    document.getElementById("cancelBtn").addEventListener("click", () => els.dialog.close());
+    document.getElementById("cancelBtn").addEventListener("click", async () => {
+      await stopScanner();
+      els.dialog.close();
+    });
 
     els.form.addEventListener("submit", async e => {
       e.preventDefault();
+      await stopScanner();
       const id = document.getElementById("bookId").value || crypto.randomUUID();
       const entry = {
         id,
         title: document.getElementById("title").value.trim(),
         author: document.getElementById("author").value.trim(),
         year: Number(document.getElementById("year").value) || null,
-        isbn: document.getElementById("isbn").value.trim(),
+        isbn: normalizeIsbn(document.getElementById("isbn").value),
         format: document.getElementById("format").value,
+        coverUrl: document.getElementById("coverUrl").value.trim(),
         shelf: document.getElementById("shelf").value.trim(),
         condition: document.getElementById("condition").value,
         jacket: document.getElementById("jacket").value,
@@ -513,58 +677,32 @@
 
     document.getElementById("resetBtn").addEventListener("click", async () => {
       if (!confirm("Reset to sample data?")) return;
-      for (const sample of SAMPLES) {
-        await upsertBook(structuredClone(sample));
-      }
-      if (!currentUser) {
-        books = structuredClone(SAMPLES);
-        saveLocalBooks();
-        render();
-      }
+      for (const sample of SAMPLES) await upsertBook(structuredClone(sample));
+      if (!currentUser) { books = structuredClone(SAMPLES); saveLocalBooks(); render(); }
     });
 
     document.getElementById("signUpBtn").addEventListener("click", async () => {
-      const email = document.getElementById("emailInput").value.trim();
-      const pass = document.getElementById("passwordInput").value;
-      try {
-        await createUserWithEmailAndPassword(auth, email, pass);
-      } catch (err) {
-        alert(err.message);
-      }
+      try { await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value); }
+      catch (err) { alert(err.message); }
     });
-
     document.getElementById("signInBtn").addEventListener("click", async () => {
-      const email = document.getElementById("emailInput").value.trim();
-      const pass = document.getElementById("passwordInput").value;
-      try {
-        await signInWithEmailAndPassword(auth, email, pass);
-      } catch (err) {
-        alert(err.message);
-      }
+      try { await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value); }
+      catch (err) { alert(err.message); }
     });
-
-    document.getElementById("signOutBtn").addEventListener("click", async () => {
-      await signOut(auth);
-    });
+    document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
 
     onAuthStateChanged(auth, async user => {
-      if (unsubscribeBooks) {
-        unsubscribeBooks();
-        unsubscribeBooks = null;
-      }
+      if (unsubscribeBooks) { unsubscribeBooks(); unsubscribeBooks = null; }
       currentUser = user;
       if (user) {
         els.signedOut.style.display = "none";
         els.signedIn.style.display = "flex";
         els.userEmail.textContent = user.email;
         els.syncStatus.textContent = "Synced to Firestore";
-
         const colRef = userBooksCol(user.uid);
         const existing = await getDocs(colRef);
         if (existing.empty && books.length) {
-          for (const b of books) {
-            await setDoc(doc(colRef, b.id), b);
-          }
+          for (const b of books) await setDoc(doc(colRef, b.id), b);
         }
         unsubscribeBooks = onSnapshot(colRef, snap => {
           books = snap.docs.map(d => ({ id: d.id, ...d.data() }));

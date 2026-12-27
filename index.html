@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShelfMark — Personal Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --forest: #1F3A32;
+      --terracotta: #B85D43;
+      --gold: #C49A45;
+      --ink: #1D2421;
+      --muted: #5F6A65;
+      --border: #E5DDD0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      background: var(--forest);
+      color: #FAF7F2;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h1 {
+      margin: 0;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 1.6rem;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    button, select, input, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+    }
+    button {
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 500;
+    }
+    button.primary {
+      background: var(--terracotta);
+      color: #fff;
+      border-color: var(--terracotta);
+    }
+    button.danger {
+      color: #9e2a2b;
+      border-color: #e5b8b8;
+      background: #fff7f7;
+    }
+    main { max-width: 1120px; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+    }
+    .stat .label { font-size: 0.8rem; color: var(--muted); }
+    .stat .value { font-size: 1.4rem; font-weight: 600; color: var(--forest); margin-top: 0.2rem; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+    .toolbar input { flex: 1 1 220px; background: var(--surface); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .title { font-family: "Playfair Display", Georgia, serif; font-size: 1.15rem; margin: 0; }
+    .meta { color: var(--muted); font-size: 0.88rem; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      background: #F2ECE1;
+      color: var(--forest);
+    }
+    .stars { color: var(--gold); font-size: 1rem; }
+    .comps { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.8rem; }
+    .comps a { color: var(--forest); text-decoration: underline; }
+    .card-actions { display: flex; gap: 0.4rem; margin-top: auto; padding-top: 0.4rem; }
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      max-width: 560px;
+      width: calc(100% - 2rem);
+      background: var(--bg);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.65rem;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--muted); }
+    input, select, textarea { background: var(--surface); color: var(--ink); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ShelfMark</h1>
+      <div style="font-size:0.85rem;opacity:0.85;">Personal Library, Condition &amp; Sold-Comp Tracker</div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="addBtn">+ Add Book</button>
+      <button id="exportJsonBtn">Export JSON</button>
+      <button id="resetBtn">Reset Samples</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" id="stats"></section>
+
+    <section class="toolbar">
+      <input id="searchInput" placeholder="Search title, author, ISBN, shelf..." />
+      <select id="readFilter">
+        <option value="all">All Status</option>
+        <option value="read">Read</option>
+        <option value="unread">Unread</option>
+      </select>
+      <select id="conditionFilter">
+        <option value="all">All Conditions</option>
+        <option value="Fine">Fine</option>
+        <option value="Near Fine">Near Fine</option>
+        <option value="Very Good">Very Good</option>
+        <option value="Good">Good</option>
+        <option value="Fair">Fair</option>
+      </select>
+    </section>
+
+    <section class="grid" id="bookGrid"></section>
+  </main>
+
+  <dialog id="bookDialog">
+    <form id="bookForm">
+      <h2 id="dialogTitle" style="margin:0 0 0.85rem;font-family:'Playfair Display',serif;">Add Book</h2>
+      <input type="hidden" id="bookId" />
+      <div class="form-grid">
+        <label class="full">Title* <input id="title" required /></label>
+        <label>Author* <input id="author" required /></label>
+        <label>Year Published <input id="year" type="number" /></label>
+        <label>ISBN <input id="isbn" placeholder="978..." /></label>
+        <label>Format
+          <select id="format">
+            <option>Hardcover</option>
+            <option>Paperback</option>
+            <option>Trade Paperback</option>
+            <option>Mass Market</option>
+          </select>
+        </label>
+        <label>Shelf Location <input id="shelf" placeholder="Office - Shelf 2" /></label>
+        <label>Condition
+          <select id="condition">
+            <option>Fine</option>
+            <option>Near Fine</option>
+            <option selected>Very Good</option>
+            <option>Good</option>
+            <option>Fair</option>
+          </select>
+        </label>
+        <label>Dust Jacket
+          <select id="jacket">
+            <option>Intact / Fine</option>
+            <option>Clipped / Worn</option>
+            <option>No Jacket</option>
+            <option>N/A</option>
+          </select>
+        </label>
+        <label>Rating (0–5)
+          <select id="rating">
+            <option value="0">Unrated</option>
+            <option value="1">1 ★</option>
+            <option value="2">2 ★★</option>
+            <option value="3">3 ★★★</option>
+            <option value="4">4 ★★★★</option>
+            <option value="5">5 ★★★★★</option>
+          </select>
+        </label>
+        <label>Est. Value Low ($) <input id="valLow" type="number" step="1" min="0" /></label>
+        <label>Est. Value High ($) <input id="valHigh" type="number" step="1" min="0" /></label>
+        <label class="full">
+          <span><input type="checkbox" id="isRead" style="width:auto;margin-right:0.35rem;" />I have read this book</span>
+        </label>
+        <label class="full">Edition &amp; Condition Notes <textarea id="notes" rows="2"></textarea></label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelBtn">Cancel</button>
+        <button type="submit" class="primary">Save Book</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "shelfmark_library_v4";
+    const SAMPLES = [
+      {
+        id: crypto.randomUUID(),
+        title: "Dune Messiah",
+        author: "Frank Herbert",
+        year: 1970,
+        isbn: "0399106954",
+        format: "Hardcover",
+        shelf: "Study - Top Shelf",
+        condition: "Very Good",
+        jacket: "Clipped / Worn",
+        rating: 5,
+        valLow: 150,
+        valHigh: 300,
+        isRead: true,
+        notes: "G.P. Putnam's Sons 2nd printing, red boards, no gutter code."
+      }
+    ];
+
+    let books = loadBooks();
+    const els = {
+      stats: document.getElementById("stats"),
+      grid: document.getElementById("bookGrid"),
+      search: document.getElementById("searchInput"),
+      readFilter: document.getElementById("readFilter"),
+      conditionFilter: document.getElementById("conditionFilter"),
+      dialog: document.getElementById("bookDialog"),
+      form: document.getElementById("bookForm")
+    };
+
+    function loadBooks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(SAMPLES);
+        return JSON.parse(raw);
+      } catch {
+        return structuredClone(SAMPLES);
+      }
+    }
+
+    function saveBooks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+    }
+
+    function ebaySoldUrl(b) {
+      const q = encodeURIComponent(b.isbn || `${b.title} ${b.author}`);
+      return `https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`;
+    }
+
+    function render() {
+      const q = els.search.value.trim().toLowerCase();
+      const rf = els.readFilter.value;
+      const cf = els.conditionFilter.value;
+
+      const total = books.length;
+      const readCount = books.filter(b => b.isRead).length;
+      const estMid = books.reduce((sum, b) => {
+        const lo = Number(b.valLow) || 0;
+        const hi = Number(b.valHigh) || lo;
+        return sum + (lo || hi ? (lo + hi) / 2 : 0);
+      }, 0);
+
+      els.stats.innerHTML = `
+        <div class="stat"><div class="label">Books Cataloged</div><div class="value">${total}</div></div>
+        <div class="stat"><div class="label">Read</div><div class="value">${readCount} / ${total}</div></div>
+        <div class="stat"><div class="label">Est. Library Value (Mid)</div><div class="value">$${Math.round(estMid).toLocaleString()}</div></div>
+      `;
+
+      const filtered = books.filter(b => {
+        if (rf === "read" && !b.isRead) return false;
+        if (rf === "unread" && b.isRead) return false;
+        if (cf !== "all" && b.condition !== cf) return false;
+        if (!q) return true;
+        return [b.title, b.author, b.isbn, b.shelf, b.notes].some(v => (v || "").toLowerCase().includes(q));
+      });
+
+      els.grid.innerHTML = filtered.map(b => {
+        const valText = (b.valLow || b.valHigh)
+          ? `$${b.valLow || 0}–$${b.valHigh || b.valLow}`
+          : "No est.";
+        const abeUrl = `https://www.abebooks.com/servlet/SearchResults?kn=${encodeURIComponent(b.isbn || `${b.title} ${b.author}`)}`;
+        const bfUrl = `https://www.bookfinder.com/search/?isbn=${encodeURIComponent(b.isbn || "")}&title=${encodeURIComponent(b.title)}&author=${encodeURIComponent(b.author)}&mode=sr&st=sr&ac=qr`;
+        return `
+          <article class="card">
+            <h3 class="title">${escapeHtml(b.title)}</h3>
+            <div class="meta">${escapeHtml(b.author)}${b.year ? ` · ${b.year}` : ""}</div>
+            <div class="badges">
+              <span class="badge">${escapeHtml(b.format || "Book")}</span>
+              <span class="badge">${escapeHtml(b.condition || "Ungraded")}</span>
+              ${b.shelf ? `<span class="badge">${escapeHtml(b.shelf)}</span>` : ""}
+              <span class="badge">${b.isRead ? "Read" : "Unread"}</span>
+              <span class="badge">${valText}</span>
+            </div>
+            <div class="stars">${"★".repeat(Number(b.rating) || 0)}${"☆".repeat(5 - (Number(b.rating) || 0))}</div>
+            ${b.notes ? `<div class="meta">${escapeHtml(b.notes)}</div>` : ""}
+            <div class="comps">
+              <a href="${ebaySoldUrl(b)}" target="_blank" rel="noopener">eBay (Sold)</a>
+              <a href="${abeUrl}" target="_blank" rel="noopener">AbeBooks</a>
+              <a href="${bfUrl}" target="_blank" rel="noopener">BookFinder</a>
+            </div>
+            <div class="card-actions">
+              <button onclick="editBook('${b.id}')">Edit</button>
+              <button class="danger" onclick="deleteBook('${b.id}')">Delete</button>
+            </div>
+          </article>
+        `;
+      }).join("") || `<p class="meta">No matching books.</p>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    window.editBook = function(id) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById("dialogTitle").textContent = "Edit Book";
+      document.getElementById("bookId").value = b.id;
+      document.getElementById("title").value = b.title || "";
+      document.getElementById("author").value = b.author || "";
+      document.getElementById("year").value = b.year || "";
+      document.getElementById("isbn").value = b.isbn || "";
+      document.getElementById("format").value = b.format || "Hardcover";
+      document.getElementById("shelf").value = b.shelf || "";
+      document.getElementById("condition").value = b.condition || "Very Good";
+      document.getElementById("jacket").value = b.jacket || "Intact / Fine";
+      document.getElementById("rating").value = String(b.rating || 0);
+      document.getElementById("valLow").value = b.valLow ?? "";
+      document.getElementById("valHigh").value = b.valHigh ?? "";
+      document.getElementById("isRead").checked = Boolean(b.isRead);
+      document.getElementById("notes").value = b.notes || "";
+      els.dialog.showModal();
+    };
+
+    window.deleteBook = function(id) {
+      if (!confirm("Remove this book from ShelfMark?")) return;
+      books = books.filter(x => x.id !== id);
+      saveBooks();
+      render();
+    };
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      els.form.reset();
+      document.getElementById("bookId").value = "";
+      document.getElementById("dialogTitle").textContent = "Add Book";
+      els.dialog.showModal();
+    });
+
+    document.getElementById("cancelBtn").addEventListener("click", () => els.dialog.close());
+
+    els.form.addEventListener("submit", e => {
+      e.preventDefault();
+      const id = document.getElementById("bookId").value || crypto.randomUUID();
+      const entry = {
+        id,
+        title: document.getElementById("title").value.trim(),
+        author: document.getElementById("author").value.trim(),
+        year: Number(document.getElementById("year").value) || null,
+        isbn: document.getElementById("isbn").value.trim(),
+        format: document.getElementById("format").value,
+        shelf: document.getElementById("shelf").value.trim(),
+        condition: document.getElementById("condition").value,
+        jacket: document.getElementById("jacket").value,
+        rating: Number(document.getElementById("rating").value) || 0,
+        valLow: document.getElementById("valLow").value === "" ? null : Number(document.getElementById("valLow").value),
+        valHigh: document.getElementById("valHigh").value === "" ? null : Number(document.getElementById("valHigh").value),
+        isRead: document.getElementById("isRead").checked,
+        notes: document.getElementById("notes").value.trim()
+      };
+      const idx = books.findIndex(x => x.id === id);
+      if (idx >= 0) books[idx] = entry;
+      else books.unshift(entry);
+      saveBooks();
+      els.dialog.close();
+      render();
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(books, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "shelfmark-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Reset to sample data?")) return;
+      books = structuredClone(SAMPLES);
+      saveBooks();
+      render();
+    });
+
+    [els.search, els.readFilter, els.conditionFilter].forEach(el => el.addEventListener("input", render));
+    render();
+  </script>
+</body>
+</html>

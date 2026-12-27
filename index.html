@@ -421,43 +421,134 @@
 
     function normalizeIsbn(raw) { return (raw || "").replace(/[^0-9X]/gi, "").toUpperCase(); }
 
+    function toIsbn10(isbn13) {
+      if (!/^97[89]\d{10}$/.test(isbn13)) return null;
+      const core = isbn13.slice(3, 12);
+      let sum = 0;
+      for (let i = 0; i < 9; i++) sum += (10 - i) * Number(core[i]);
+      const rem = (11 - (sum % 11)) % 11;
+      return core + (rem === 10 ? "X" : String(rem));
+    }
+
+    function fillFieldIfEmpty(id, value) {
+      if (!value) return;
+      const el = document.getElementById(id);
+      if (el && !el.value) el.value = value;
+    }
+
     async function lookupByIsbn(rawIsbn) {
-      const isbn = normalizeIsbn(rawIsbn);
-      if (!isbn) return;
-      els.lookupStatus.textContent = `Looking up ISBN ${isbn}...`;
-      try {
-        const olRes = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
-        const olData = await olRes.json();
-        const book = olData[`ISBN:${isbn}`];
-        if (book) {
-          if (book.title && !document.getElementById("title").value) document.getElementById("title").value = book.title;
-          if (book.authors?.[0]?.name && !document.getElementById("author").value) {
-            document.getElementById("author").value = book.authors.map(a => a.name).join(", ");
+      const clean = normalizeIsbn(rawIsbn);
+      if (!clean) return;
+      const candidates = Array.from(new Set([clean, toIsbn10(clean)].filter(Boolean)));
+      const diagnostics = [];
+      els.lookupStatus.textContent = `Checking databases for ${candidates.join(" / ")}...`;
+
+      for (const code of candidates) {
+        try {
+          const res = await fetch(`https://openlibrary.org/isbn/${code}.json`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.title) {
+              fillFieldIfEmpty("title", data.title);
+              const yr = (data.publish_date || "").match(/\d{4}/)?.[0];
+              fillFieldIfEmpty("year", yr);
+              fillFieldIfEmpty("coverUrl", `https://covers.openlibrary.org/b/isbn/${code}-L.jpg`);
+              if (Array.isArray(data.authors) && data.authors[0]?.key && !document.getElementById("author").value) {
+                const names = [];
+                for (const a of data.authors.slice(0, 3)) {
+                  if (!a?.key) continue;
+                  const aRes = await fetch(`https://openlibrary.org${a.key}.json`);
+                  if (aRes.ok) {
+                    const aData = await aRes.json();
+                    if (aData.name) names.push(aData.name);
+                  }
+                }
+                if (names.length) fillFieldIfEmpty("author", names.join(", "));
+              }
+              els.lookupStatus.textContent = `Matched via Open Library (${code}): ${data.title}`;
+              return;
+            }
+          } else {
+            diagnostics.push(`OL ${code}: HTTP ${res.status}`);
           }
-          const yr = (book.publish_date || "").match(/\d{4}/)?.[0];
-          if (yr && !document.getElementById("year").value) document.getElementById("year").value = yr;
-          const cover = book.cover?.large || book.cover?.medium || `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
-          document.getElementById("coverUrl").value = cover;
-          els.lookupStatus.textContent = `Filled from Open Library: ${book.title || isbn}`;
-          return;
+        } catch {
+          diagnostics.push(`OL ${code}: network error`);
         }
-        const gbRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
-        const gbData = await gbRes.json();
-        const info = gbData.items?.[0]?.volumeInfo;
-        if (info) {
-          if (info.title) document.getElementById("title").value = info.title;
-          if (info.authors?.length) document.getElementById("author").value = info.authors.join(", ");
-          const yr = (info.publishedDate || "").match(/\d{4}/)?.[0];
-          if (yr) document.getElementById("year").value = yr;
-          const cover = info.imageLinks?.thumbnail?.replace("http://", "https://") || "";
-          document.getElementById("coverUrl").value = cover;
-          els.lookupStatus.textContent = `Filled from Google Books: ${info.title || isbn}`;
-          return;
-        }
-        els.lookupStatus.textContent = `No record found for ${isbn}; enter details manually.`;
-      } catch {
-        els.lookupStatus.textContent = "Lookup failed (offline or blocked); enter details manually.";
       }
+
+      for (const code of candidates) {
+        try {
+          const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(code)}&format=json&jscmd=data`);
+          if (!res.ok) {
+            diagnostics.push(`OL books ${code}: HTTP ${res.status}`);
+            continue;
+          }
+          const json = await res.json();
+          const book = json[`ISBN:${code}`];
+          if (book?.title) {
+            fillFieldIfEmpty("title", book.title);
+            if (book.authors?.length) fillFieldIfEmpty("author", book.authors.map(a => a.name).join(", "));
+            const yr = (book.publish_date || "").match(/\d{4}/)?.[0];
+            fillFieldIfEmpty("year", yr);
+            const cover = book.cover?.large || book.cover?.medium || `https://covers.openlibrary.org/b/isbn/${code}-L.jpg`;
+            fillFieldIfEmpty("coverUrl", cover);
+            els.lookupStatus.textContent = `Matched via Open Library Books API (${code}): ${book.title}`;
+            return;
+          }
+        } catch {
+          diagnostics.push(`OL books ${code}: network error`);
+        }
+      }
+
+      for (const code of candidates) {
+        try {
+          const res = await fetch(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(code)}&limit=1`);
+          if (!res.ok) {
+            diagnostics.push(`OL search ${code}: HTTP ${res.status}`);
+            continue;
+          }
+          const json = await res.json();
+          const docItem = json.docs?.[0];
+          if (docItem?.title) {
+            fillFieldIfEmpty("title", docItem.title);
+            if (docItem.author_name?.length) fillFieldIfEmpty("author", docItem.author_name.join(", "));
+            fillFieldIfEmpty("year", docItem.first_publish_year ? String(docItem.first_publish_year) : "");
+            if (docItem.cover_i) fillFieldIfEmpty("coverUrl", `https://covers.openlibrary.org/b/id/${docItem.cover_i}-L.jpg`);
+            els.lookupStatus.textContent = `Matched via Open Library Search (${code}): ${docItem.title}`;
+            return;
+          }
+        } catch {
+          diagnostics.push(`OL search ${code}: network error`);
+        }
+      }
+
+      for (const code of candidates) {
+        try {
+          const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(code)}`);
+          if (!res.ok) {
+            diagnostics.push(`Google Books ${code}: HTTP ${res.status}`);
+            continue;
+          }
+          const json = await res.json();
+          const info = json.items?.[0]?.volumeInfo;
+          if (info?.title) {
+            fillFieldIfEmpty("title", info.title);
+            if (info.authors?.length) fillFieldIfEmpty("author", info.authors.join(", "));
+            const yr = (info.publishedDate || "").match(/\d{4}/)?.[0];
+            fillFieldIfEmpty("year", yr);
+            const thumb = info.imageLinks?.thumbnail?.replace("http://", "https://");
+            fillFieldIfEmpty("coverUrl", thumb);
+            els.lookupStatus.textContent = `Matched via Google Books (${code}): ${info.title}`;
+            return;
+          }
+          diagnostics.push(`Google Books ${code}: 0 results`);
+        } catch {
+          diagnostics.push(`Google Books ${code}: network error`);
+        }
+      }
+
+      const detail = diagnostics.length ? ` (${diagnostics.slice(0, 4).join(", ")})` : "";
+      els.lookupStatus.textContent = `No match in Open Library or Google Books for ${clean}${detail}.`;
     }
 
     async function stopScanner() {

@@ -86,6 +86,10 @@
       border-color: #e5b8b8;
       background: #fff7f7;
     }
+    button.small {
+      padding: 0.35rem 0.6rem;
+      font-size: 0.82rem;
+    }
     .auth-bar, main { max-width: 1120px; margin: 1rem auto; padding: 0 1.25rem; }
     main { padding-bottom: 3rem; }
     .auth-card {
@@ -124,7 +128,7 @@
     .toolbar input { flex: 1 1 220px; background: var(--surface); }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
       gap: 1rem;
     }
     .card {
@@ -134,19 +138,50 @@
       padding: 1rem;
       display: flex;
       flex-direction: column;
-      gap: 0.55rem;
+      gap: 0.6rem;
     }
-    .cover {
-      width: 72px;
-      height: 108px;
-      object-fit: cover;
-      border-radius: 6px;
+    .card-top {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+    }
+    .cover-wrap {
+      width: 78px;
+      height: 116px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      overflow: hidden;
       border: 1px solid var(--border);
-      float: right;
-      margin-left: 0.65rem;
+      background: #E8EEF5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .title { font-family: "Playfair Display", Georgia, serif; font-size: 1.15rem; margin: 0; }
-    .meta { color: var(--muted); font-size: 0.88rem; }
+    .cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cover-fallback {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(155deg, var(--navy) 0%, #244878 100%);
+      color: #F5F7FA;
+      padding: 0.45rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 0.7rem;
+      line-height: 1.2;
+      border-left: 4px solid var(--orange);
+    }
+    .card-head { flex: 1; min-width: 0; }
+    .title { font-family: "Playfair Display", Georgia, serif; font-size: 1.12rem; margin: 0 0 0.25rem; }
+    .meta { color: var(--muted); font-size: 0.86rem; line-height: 1.35; }
     .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
     .badge {
       font-size: 0.75rem;
@@ -163,7 +198,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 1.25rem;
-      max-width: 620px;
+      max-width: 640px;
       width: calc(100% - 2rem);
       background: var(--bg);
     }
@@ -206,7 +241,7 @@
       gap: 0.4rem;
       margin-top: 0.55rem;
     }
-    .result-item {
+    .result-item, .shelf-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -214,9 +249,17 @@
       padding: 0.45rem 0.65rem;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--bg);
-      font-size: 0.84rem;
+      background: var(--surface);
+      font-size: 0.88rem;
       text-align: left;
+    }
+    .shelf-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-height: 280px;
+      overflow-y: auto;
+      margin: 0.85rem 0;
     }
     .form-grid {
       display: grid;
@@ -246,6 +289,7 @@
     </div>
     <div class="actions">
       <button class="primary" id="addBtn">+ Add / Scan Book</button>
+      <button id="manageShelvesBtn">Manage Shelves</button>
       <button id="exportJsonBtn">Export JSON</button>
       <button id="resetBtn">Reset Samples</button>
     </div>
@@ -270,7 +314,18 @@
   <main>
     <section class="stats" id="stats"></section>
     <section class="toolbar">
-      <input id="searchInput" placeholder="Search title, author, ISBN, shelf..." />
+      <input id="searchInput" placeholder="Search title, author last/first name, editor, ISBN, shelf..." />
+      <select id="sortBy">
+        <option value="author_asc">Sort: Author Last Name (A–Z)</option>
+        <option value="author_desc">Sort: Author Last Name (Z–A)</option>
+        <option value="title_asc">Sort: Title (A–Z)</option>
+        <option value="year_desc">Sort: Year (Newest)</option>
+        <option value="year_asc">Sort: Year (Oldest)</option>
+        <option value="value_desc">Sort: Value (High–Low)</option>
+      </select>
+      <select id="shelfFilter">
+        <option value="all">All Shelves</option>
+      </select>
       <select id="readFilter">
         <option value="all">All Status</option>
         <option value="read">Read</option>
@@ -288,11 +343,23 @@
     <section class="grid" id="bookGrid"></section>
   </main>
 
+  <dialog id="shelvesDialog">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+      <h2 style="margin:0;font-family:'Playfair Display',serif;">Manage Shelves</h2>
+      <button type="button" id="closeShelvesBtn">Done</button>
+    </div>
+    <p class="meta" style="margin:0.4rem 0 0.75rem;">Create preset shelves here so you can assign books from a dropdown.</p>
+    <form id="addShelfForm" style="display:flex;gap:0.45rem;">
+      <input id="newShelfInput" placeholder="e.g. Study - Top Shelf" style="flex:1;" required />
+      <button type="submit" class="primary">Add Shelf</button>
+    </form>
+    <div class="shelf-list" id="shelfList"></div>
+  </dialog>
+
   <dialog id="bookDialog">
     <form id="bookForm">
       <h2 id="dialogTitle" style="margin:0 0 0.75rem;font-family:'Playfair Display',serif;">Add / Scan Book</h2>
       <input type="hidden" id="bookId" />
-      <input type="hidden" id="coverUrl" />
 
       <div class="scan-box">
         <div class="scan-row">
@@ -318,14 +385,27 @@
       </div>
 
       <div class="form-grid">
-        <label class="full">ISBN (auto-fills details)
+        <label>ISBN (auto-fills details)
           <div style="display:flex;gap:0.4rem;">
             <input id="isbn" placeholder="9780441172719" style="flex:1;" />
             <button type="button" id="lookupIsbnBtn">Lookup</button>
           </div>
         </label>
+        <label>UPC (12-digit retail barcode)
+          <input id="upc" placeholder="Optional retail UPC" />
+        </label>
         <label class="full">Title* <input id="title" required /></label>
-        <label>Author* <input id="author" required /></label>
+        <label>Author First Name <input id="authorFirst" placeholder="e.g. Frank" /></label>
+        <label>Author Last Name <input id="authorLast" placeholder="e.g. Herbert" /></label>
+        <label class="full">Additional Authors (optional, comma-separated)
+          <input id="otherAuthors" placeholder="e.g. Brian Herbert, Kevin J. Anderson" />
+        </label>
+        <label class="full">Editor(s) (optional, for edited nonfiction volumes)
+          <input id="editor" placeholder="e.g. Mark Juergensmeyer" />
+        </label>
+        <label class="full">Cover Image URL (auto-filled or paste custom link)
+          <input id="coverUrl" placeholder="https://..." />
+        </label>
         <label>Year Published <input id="year" type="number" /></label>
         <label>Format
           <select id="format">
@@ -335,7 +415,12 @@
             <option>Mass Market</option>
           </select>
         </label>
-        <label>Shelf Location <input id="shelf" placeholder="Office - Shelf 2" /></label>
+        <label>Shelf Location
+          <div style="display:flex;gap:0.4rem;">
+            <select id="shelf" style="flex:1;"></select>
+            <button type="button" id="openShelvesFromBookBtn" title="Manage preset shelves">+ Shelves</button>
+          </div>
+        </label>
         <label>Condition
           <select id="condition">
             <option>Fine</option>
@@ -401,15 +486,27 @@
     const db = getFirestore(app);
 
     const STORAGE_KEY = "shelfmark_library_v4";
+    const SHELVES_KEY = "shelfmark_shelves_v1";
+    const DEFAULT_SHELVES = [
+      "Study - Top Shelf",
+      "Office - Shelf 1",
+      "Living Room Bookcase",
+      "To Read Stack"
+    ];
     const SAMPLES = [
       {
         id: "sample-dune-messiah",
         title: "Dune Messiah",
+        authorFirst: "Frank",
+        authorLast: "Herbert",
+        otherAuthors: "",
+        editor: "",
         author: "Frank Herbert",
         year: 1970,
         isbn: "0399106954",
+        upc: "",
         format: "Hardcover",
-        coverUrl: "",
+        coverUrl: "https://covers.openlibrary.org/b/isbn/0399106954-M.jpg",
         shelf: "Study - Top Shelf",
         condition: "Very Good",
         jacket: "Clipped / Worn",
@@ -422,8 +519,10 @@
     ];
 
     let books = loadLocalBooks();
+    let shelves = loadLocalShelves();
     let currentUser = null;
     let unsubscribeBooks = null;
+    let unsubscribeShelves = null;
     let html5QrCode = null;
     let nativeStream = null;
     let scanLoopActive = false;
@@ -433,10 +532,15 @@
       stats: document.getElementById("stats"),
       grid: document.getElementById("bookGrid"),
       search: document.getElementById("searchInput"),
+      sortBy: document.getElementById("sortBy"),
+      shelfFilter: document.getElementById("shelfFilter"),
       readFilter: document.getElementById("readFilter"),
       conditionFilter: document.getElementById("conditionFilter"),
       dialog: document.getElementById("bookDialog"),
       form: document.getElementById("bookForm"),
+      shelfSelect: document.getElementById("shelf"),
+      shelvesDialog: document.getElementById("shelvesDialog"),
+      shelfList: document.getElementById("shelfList"),
       signedOut: document.getElementById("signedOutControls"),
       signedIn: document.getElementById("signedInControls"),
       userEmail: document.getElementById("userEmailLabel"),
@@ -450,6 +554,50 @@
       searchResults: document.getElementById("searchResults")
     };
 
+    function splitName(fullName) {
+      const clean = (fullName || "").trim();
+      if (!clean) return { first: "", last: "" };
+      if (clean.includes(",")) {
+        const [last, ...rest] = clean.split(",");
+        return { first: rest.join(" ").trim(), last: last.trim() };
+      }
+      const parts = clean.split(/\s+/);
+      if (parts.length === 1) return { first: "", last: parts[0] };
+      const last = parts.pop();
+      return { first: parts.join(" "), last };
+    }
+
+    function getAuthorParts(b) {
+      if (b.authorFirst || b.authorLast) {
+        return {
+          first: (b.authorFirst || "").trim(),
+          last: (b.authorLast || "").trim()
+        };
+      }
+      return splitName(b.author || "");
+    }
+
+    function formatPrimaryAuthor(b) {
+      const { first, last } = getAuthorParts(b);
+      if (first && last) return `${first} ${last}`;
+      return last || first || b.author || "";
+    }
+
+    function formatAuthorSortKey(b) {
+      const { first, last } = getAuthorParts(b);
+      if (last || first) return `${last}, ${first}`.toLowerCase();
+      return (b.editor || b.title || "").toLowerCase();
+    }
+
+    function resolveCoverUrl(b) {
+      if (b.coverUrl && b.coverUrl.trim()) return b.coverUrl.trim();
+      const isbn = normalizeIsbn(b.isbn);
+      if (isbn.length === 10 || isbn.length === 13) {
+        return `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg`;
+      }
+      return "";
+    }
+
     function loadLocalBooks() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -459,6 +607,78 @@
       }
     }
     function saveLocalBooks() { localStorage.setItem(STORAGE_KEY, JSON.stringify(books)); }
+
+    function loadLocalShelves() {
+      try {
+        const raw = localStorage.getItem(SHELVES_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) ? parsed : structuredClone(DEFAULT_SHELVES);
+      } catch {
+        return structuredClone(DEFAULT_SHELVES);
+      }
+    }
+    function saveLocalShelves() { localStorage.setItem(SHELVES_KEY, JSON.stringify(shelves)); }
+
+    function mergeBookShelvesIntoList(bookList) {
+      const merged = new Set(shelves);
+      for (const b of bookList) {
+        if (b.shelf && b.shelf.trim()) merged.add(b.shelf.trim());
+      }
+      return Array.from(merged);
+    }
+
+    async function persistShelves(nextShelves) {
+      shelves = Array.from(new Set(nextShelves.map(s => s.trim()).filter(Boolean)));
+      saveLocalShelves();
+      populateShelfSelects(els.shelfSelect.value);
+      renderShelfManager();
+      if (currentUser) {
+        await setDoc(doc(db, "users", currentUser.uid, "settings", "shelves"), { list: shelves });
+      }
+    }
+
+    function populateShelfSelects(selectedValue = "") {
+      const allShelves = mergeBookShelvesIntoList(books);
+      const currentFilter = els.shelfFilter.value;
+
+      els.shelfFilter.innerHTML = `<option value="all">All Shelves</option>` +
+        allShelves.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("") +
+        `<option value="__unassigned__">Unassigned</option>`;
+      if ([...els.shelfFilter.options].some(o => o.value === currentFilter)) {
+        els.shelfFilter.value = currentFilter;
+      }
+
+      const options = [`<option value="">-- Unassigned --</option>`]
+        .concat(allShelves.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`));
+      if (selectedValue && !allShelves.includes(selectedValue)) {
+        options.push(`<option value="${escapeHtml(selectedValue)}">${escapeHtml(selectedValue)}</option>`);
+      }
+      els.shelfSelect.innerHTML = options.join("");
+      els.shelfSelect.value = selectedValue || "";
+    }
+
+    function renderShelfManager() {
+      if (!shelves.length) {
+        els.shelfList.innerHTML = `<div class="meta">No preset shelves yet. Add one above.</div>`;
+        return;
+      }
+      els.shelfList.innerHTML = shelves.map((name, idx) => {
+        const count = books.filter(b => b.shelf === name).length;
+        return `
+          <div class="shelf-row">
+            <div>
+              <strong>${escapeHtml(name)}</strong>
+              <span class="meta"> (${count} ${count === 1 ? "book" : "books"})</span>
+            </div>
+            <div style="display:flex;gap:0.35rem;">
+              <button type="button" class="small" data-rename-shelf="${idx}">Rename</button>
+              <button type="button" class="small danger" data-delete-shelf="${idx}">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function userBooksCol(uid) { return collection(db, "users", uid, "books"); }
 
     async function upsertBook(entry) {
@@ -468,6 +688,7 @@
         const idx = books.findIndex(x => x.id === entry.id);
         if (idx >= 0) books[idx] = entry; else books.unshift(entry);
         saveLocalBooks();
+        populateShelfSelects(els.shelfSelect.value);
         render();
       }
     }
@@ -478,11 +699,20 @@
       } else {
         books = books.filter(x => x.id !== id);
         saveLocalBooks();
+        populateShelfSelects(els.shelfSelect.value);
         render();
       }
     }
 
     function normalizeIsbn(raw) { return (raw || "").replace(/[^0-9X]/gi, "").toUpperCase(); }
+
+    function classifyBarcode(raw) {
+      const digits = normalizeIsbn(raw);
+      if (/^(978|979)\d{10}$/.test(digits)) return { kind: "isbn13", code: digits };
+      if (/^\d{9}[\dX]$/.test(digits)) return { kind: "isbn10", code: digits };
+      if (/^\d{12}$/.test(digits)) return { kind: "upc", code: digits };
+      return { kind: "unknown", code: digits };
+    }
 
     function toIsbn10(isbn13) {
       if (!/^97[89]\d{10}$/.test(isbn13)) return null;
@@ -493,17 +723,30 @@
       return core + (rem === 10 ? "X" : String(rem));
     }
 
-    function applyBookData(data, overwrite = true) {
+    function applyAuthorsList(authorList) {
+      if (!Array.isArray(authorList) || !authorList.length) return;
+      const { first, last } = splitName(authorList[0]);
+      document.getElementById("authorFirst").value = first;
+      document.getElementById("authorLast").value = last;
+      document.getElementById("otherAuthors").value = authorList.slice(1).join(", ");
+    }
+
+    function applyBookData(data, overwrite = true, keepIsbnBlank = false) {
       if (data.title && (overwrite || !document.getElementById("title").value)) {
         document.getElementById("title").value = data.title;
       }
-      if (data.author && (overwrite || !document.getElementById("author").value)) {
-        document.getElementById("author").value = data.author;
+      if (Array.isArray(data.authorsList) && data.authorsList.length) {
+        if (overwrite || (!document.getElementById("authorFirst").value && !document.getElementById("authorLast").value)) {
+          applyAuthorsList(data.authorsList);
+        }
+      } else if (data.author && (overwrite || (!document.getElementById("authorFirst").value && !document.getElementById("authorLast").value))) {
+        const list = data.author.split(",").map(s => s.trim()).filter(Boolean);
+        applyAuthorsList(list);
       }
       if (data.year && (overwrite || !document.getElementById("year").value)) {
         document.getElementById("year").value = data.year;
       }
-      if (data.isbn && (overwrite || !document.getElementById("isbn").value)) {
+      if (!keepIsbnBlank && data.isbn && (overwrite || !document.getElementById("isbn").value)) {
         document.getElementById("isbn").value = data.isbn;
       }
       if (data.coverUrl && (overwrite || !document.getElementById("coverUrl").value)) {
@@ -511,11 +754,13 @@
       }
     }
 
-    async function lookupByIsbn(rawIsbn) {
+    async function lookupByIsbn(rawIsbn, opts = {}) {
       const clean = normalizeIsbn(rawIsbn);
-      if (!clean) return;
+      if (!clean) return false;
       const candidates = Array.from(new Set([clean, toIsbn10(clean)].filter(Boolean)));
-      els.lookupStatus.textContent = `Looking up ${candidates.join(" / ")}...`;
+      if (!opts.silentMiss) {
+        els.lookupStatus.textContent = `Looking up ${candidates.join(" / ")}...`;
+      }
 
       for (const code of candidates) {
         try {
@@ -523,29 +768,27 @@
           if (res.ok) {
             const data = await res.json();
             if (data.title) {
-              let authorNames = "";
-              if (Array.isArray(data.authors) && data.authors[0]?.key) {
-                const names = [];
-                for (const a of data.authors.slice(0, 3)) {
+              const authorsList = [];
+              if (Array.isArray(data.authors)) {
+                for (const a of data.authors.slice(0, 5)) {
                   if (!a?.key) continue;
                   const aRes = await fetch(`https://openlibrary.org${a.key}.json`);
                   if (aRes.ok) {
                     const aData = await aRes.json();
-                    if (aData.name) names.push(aData.name);
+                    if (aData.name) authorsList.push(aData.name);
                   }
                 }
-                authorNames = names.join(", ");
               }
               const yr = (data.publish_date || "").match(/\d{4}/)?.[0] || "";
               applyBookData({
                 title: data.title,
-                author: authorNames,
+                authorsList,
                 year: yr,
                 isbn: clean,
-                coverUrl: `https://covers.openlibrary.org/b/isbn/${code}-L.jpg`
-              }, true);
+                coverUrl: `https://covers.openlibrary.org/b/isbn/${code}-M.jpg`
+              }, true, Boolean(opts.keepIsbnBlank));
               els.lookupStatus.textContent = `Filled from Open Library: ${data.title}`;
-              return;
+              return true;
             }
           }
         } catch {}
@@ -562,18 +805,39 @@
             const thumb = info.imageLinks?.thumbnail?.replace("http://", "https://") || "";
             applyBookData({
               title: info.title,
-              author: info.authors?.join(", ") || "",
+              authorsList: info.authors || [],
               year: yr,
               isbn: clean,
               coverUrl: thumb
-            }, true);
+            }, true, Boolean(opts.keepIsbnBlank));
             els.lookupStatus.textContent = `Filled from Google Books: ${info.title}`;
-            return;
+            return true;
           }
         } catch {}
       }
 
-      els.lookupStatus.textContent = `No exact ISBN match for ${clean}. Try the Title/Author search box right above.`;
+      if (!opts.silentMiss) {
+        els.lookupStatus.textContent = `No exact ISBN match for ${clean}. Try the Title/Author search box right above.`;
+      }
+      return false;
+    }
+
+    async function handleScannedCode(rawCode) {
+      const info = classifyBarcode(rawCode);
+      if (!info.code) return;
+
+      if (info.kind === "upc") {
+        document.getElementById("upc").value = info.code;
+        els.lookupStatus.textContent = `Scanned retail UPC (${info.code})—checking EAN/ISBN fallback...`;
+        const matched = await lookupByIsbn("0" + info.code, { silentMiss: true, keepIsbnBlank: true });
+        if (!matched) {
+          els.lookupStatus.textContent = `Saved UPC ${info.code} (not an ISBN). Search Title/Author above or enter the copyright-page ISBN.`;
+        }
+        return;
+      }
+
+      document.getElementById("isbn").value = info.code;
+      await lookupByIsbn(info.code);
     }
 
     async function searchByTitleAuthor(queryText) {
@@ -594,6 +858,7 @@
               || info.industryIdentifiers?.[0]?.identifier || "";
             hits.push({
               title: info.title,
+              authorsList: info.authors || [],
               author: info.authors?.join(", ") || "Unknown author",
               year: (info.publishedDate || "").match(/\d{4}/)?.[0] || "",
               isbn: normalizeIsbn(isbn13),
@@ -612,10 +877,11 @@
               if (!d.title) continue;
               hits.push({
                 title: d.title,
+                authorsList: d.author_name || [],
                 author: d.author_name?.join(", ") || "Unknown author",
                 year: d.first_publish_year ? String(d.first_publish_year) : "",
                 isbn: normalizeIsbn(d.isbn?.[0] || ""),
-                coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : ""
+                coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : ""
               });
             }
           }
@@ -642,7 +908,7 @@
         btn.addEventListener("click", () => {
           const chosen = hits[Number(btn.dataset.pick)];
           if (!chosen) return;
-          applyBookData(chosen, true);
+          applyBookData(chosen, true, false);
           els.searchResults.innerHTML = "";
           els.lookupStatus.textContent = `Selected: ${chosen.title}`;
         });
@@ -682,7 +948,7 @@
           els.nativeVideo.srcObject = nativeStream;
           await els.nativeVideo.play();
           els.videoWrap.style.display = "block";
-          els.lookupStatus.textContent = "Hold the ISBN barcode steady in front of the camera...";
+          els.lookupStatus.textContent = "Hold the ISBN or UPC barcode steady in front of the camera...";
           scanLoopActive = true;
 
           const tick = async () => {
@@ -692,9 +958,8 @@
               if (codes.length) {
                 const cleaned = normalizeIsbn(codes[0].rawValue);
                 if (cleaned.length >= 10) {
-                  document.getElementById("isbn").value = cleaned;
                   await stopScanner();
-                  await lookupByIsbn(cleaned);
+                  await handleScannedCode(cleaned);
                   return;
                 }
               }
@@ -731,12 +996,11 @@
           async decodedText => {
             const cleaned = normalizeIsbn(decodedText);
             if (!cleaned) return;
-            document.getElementById("isbn").value = cleaned;
             await stopScanner();
-            await lookupByIsbn(cleaned);
+            await handleScannedCode(cleaned);
           }
         );
-        els.lookupStatus.textContent = "Hold the ISBN barcode inside the frame...";
+        els.lookupStatus.textContent = "Hold the barcode inside the frame...";
       } catch (err) {
         els.lookupStatus.textContent = `Camera blocked or unavailable (${err?.name || "permission error"}). Make sure you opened the https:// GitHub Pages link and allowed camera access.`;
         await stopScanner();
@@ -758,9 +1022,7 @@
         const rawText = data.text || "";
         const isbnMatch = rawText.match(/(?:97[89][-\s]?)?\d[-\s]?\d{1,5}[-\s]?\d{1,7}[-\s]?[\dX]/i)?.[0];
         if (isbnMatch && normalizeIsbn(isbnMatch).length >= 10) {
-          const cleaned = normalizeIsbn(isbnMatch);
-          document.getElementById("isbn").value = cleaned;
-          await lookupByIsbn(cleaned);
+          await handleScannedCode(isbnMatch);
           return;
         }
         const words = rawText
@@ -796,12 +1058,59 @@
       }
     });
 
+    document.getElementById("manageShelvesBtn").addEventListener("click", () => {
+      renderShelfManager();
+      els.shelvesDialog.showModal();
+    });
+    document.getElementById("openShelvesFromBookBtn").addEventListener("click", () => {
+      renderShelfManager();
+      els.shelvesDialog.showModal();
+    });
+    document.getElementById("closeShelvesBtn").addEventListener("click", () => {
+      els.shelvesDialog.close();
+    });
+
+    document.getElementById("addShelfForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const input = document.getElementById("newShelfInput");
+      const name = input.value.trim();
+      if (!name) return;
+      await persistShelves([...shelves, name]);
+      if (els.dialog.open) els.shelfSelect.value = name;
+      input.value = "";
+    });
+
+    els.shelfList.addEventListener("click", async e => {
+      const renameIdx = e.target.dataset.renameShelf;
+      const deleteIdx = e.target.dataset.deleteShelf;
+      if (renameIdx !== undefined) {
+        const idx = Number(renameIdx);
+        const oldName = shelves[idx];
+        const nextName = prompt("Rename shelf:", oldName)?.trim();
+        if (!nextName || nextName === oldName) return;
+        const nextShelves = shelves.map((s, i) => (i === idx ? nextName : s));
+        await persistShelves(nextShelves);
+        const affected = books.filter(b => b.shelf === oldName);
+        for (const b of affected) {
+          await upsertBook({ ...b, shelf: nextName });
+        }
+        if (els.shelfSelect.value === oldName) els.shelfSelect.value = nextName;
+      } else if (deleteIdx !== undefined) {
+        const idx = Number(deleteIdx);
+        const target = shelves[idx];
+        if (!confirm(`Remove "${target}" from preset shelves? Books on it will remain intact.`)) return;
+        await persistShelves(shelves.filter((_, i) => i !== idx));
+      }
+    });
+
     function escapeHtml(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
     function render() {
       const q = els.search.value.trim().toLowerCase();
+      const sortMode = els.sortBy.value;
+      const sf = els.shelfFilter.value;
       const rf = els.readFilter.value;
       const cf = els.conditionFilter.value;
       const total = books.length;
@@ -819,25 +1128,60 @@
       `;
 
       const filtered = books.filter(b => {
+        if (sf === "__unassigned__" && (b.shelf || "").trim() !== "") return false;
+        if (sf !== "all" && sf !== "__unassigned__" && b.shelf !== sf) return false;
         if (rf === "read" && !b.isRead) return false;
         if (rf === "unread" && b.isRead) return false;
         if (cf !== "all" && b.condition !== cf) return false;
         if (!q) return true;
-        return [b.title, b.author, b.isbn, b.shelf, b.notes].some(v => (v || "").toLowerCase().includes(q));
+        const { first, last } = getAuthorParts(b);
+        return [
+          b.title, b.author, first, last, `${first} ${last}`, `${last}, ${first}`,
+          b.otherAuthors, b.editor, b.isbn, b.upc, b.shelf, b.notes
+        ].some(v => (v || "").toLowerCase().includes(q));
+      });
+
+      filtered.sort((a, b) => {
+        if (sortMode === "author_asc") return formatAuthorSortKey(a).localeCompare(formatAuthorSortKey(b));
+        if (sortMode === "author_desc") return formatAuthorSortKey(b).localeCompare(formatAuthorSortKey(a));
+        if (sortMode === "title_asc") return (a.title || "").localeCompare(b.title || "");
+        if (sortMode === "year_desc") return (Number(b.year) || 0) - (Number(a.year) || 0);
+        if (sortMode === "year_asc") return (Number(a.year) || 9999) - (Number(b.year) || 9999);
+        if (sortMode === "value_desc") {
+          const midA = ((Number(a.valLow) || 0) + (Number(a.valHigh) || Number(a.valLow) || 0)) / 2;
+          const midB = ((Number(b.valLow) || 0) + (Number(b.valHigh) || Number(b.valLow) || 0)) / 2;
+          return midB - midA;
+        }
+        return 0;
       });
 
       els.grid.innerHTML = filtered.map(b => {
         const valText = (b.valLow || b.valHigh) ? `$${b.valLow || 0}–$${b.valHigh || b.valLow}` : "No est.";
-        const term = encodeURIComponent(b.isbn || `${b.title} ${b.author}`);
+        const primaryAuthor = formatPrimaryAuthor(b);
+        const term = encodeURIComponent(b.isbn || b.upc || `${b.title} ${primaryAuthor}`);
         const ebayUrl = `https://www.ebay.com/sch/i.html?_nkw=${term}&LH_Sold=1&LH_Complete=1`;
         const abeUrl = `https://www.abebooks.com/servlet/SearchResults?kn=${term}`;
         const amzUrl = `https://www.amazon.com/s?k=${term}&i=stripbooks`;
         const grUrl = `https://www.goodreads.com/search?q=${term}`;
+        const coverSrc = resolveCoverUrl(b);
+        const fallbackText = escapeHtml((b.title || "Book").slice(0, 28));
+        const coverHtml = coverSrc
+          ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title)} cover" loading="lazy" onerror="this.parentElement.innerHTML='<div class=&quot;cover-fallback&quot;>${fallbackText}</div>'" />`
+          : `<div class="cover-fallback">${fallbackText}</div>`;
+
         return `
           <article class="card">
-            ${b.coverUrl ? `<img class="cover" src="${escapeHtml(b.coverUrl)}" alt="${escapeHtml(b.title)} cover" />` : ""}
-            <h3 class="title">${escapeHtml(b.title)}</h3>
-            <div class="meta">${escapeHtml(b.author)}${b.year ? ` · ${b.year}` : ""}</div>
+            <div class="card-top">
+              <div class="cover-wrap">${coverHtml}</div>
+              <div class="card-head">
+                <h3 class="title">${escapeHtml(b.title)}</h3>
+                <div class="meta">
+                  ${primaryAuthor ? escapeHtml(primaryAuthor) : "Unknown author"}${b.otherAuthors ? `, ${escapeHtml(b.otherAuthors)}` : ""}${b.year ? ` · ${b.year}` : ""}
+                </div>
+                ${b.editor ? `<div class="meta">Ed. ${escapeHtml(b.editor)}</div>` : ""}
+                <div class="stars" style="margin-top:0.25rem;">${"★".repeat(Number(b.rating) || 0)}${"☆".repeat(5 - (Number(b.rating) || 0))}</div>
+              </div>
+            </div>
             <div class="badges">
               <span class="badge">${escapeHtml(b.format || "Book")}</span>
               <span class="badge">${escapeHtml(b.condition || "Ungraded")}</span>
@@ -845,7 +1189,6 @@
               <span class="badge">${b.isRead ? "Read" : "Unread"}</span>
               <span class="badge">${valText}</span>
             </div>
-            <div class="stars">${"★".repeat(Number(b.rating) || 0)}${"☆".repeat(5 - (Number(b.rating) || 0))}</div>
             ${b.notes ? `<div class="meta">${escapeHtml(b.notes)}</div>` : ""}
             <div class="comps">
               <a href="${ebayUrl}" target="_blank" rel="noopener">eBay Sold</a>
@@ -868,15 +1211,20 @@
       if (editId) {
         const b = books.find(x => x.id === editId);
         if (!b) return;
+        const { first, last } = getAuthorParts(b);
         document.getElementById("dialogTitle").textContent = "Edit Book";
         document.getElementById("bookId").value = b.id;
         document.getElementById("coverUrl").value = b.coverUrl || "";
         document.getElementById("title").value = b.title || "";
-        document.getElementById("author").value = b.author || "";
+        document.getElementById("authorFirst").value = first;
+        document.getElementById("authorLast").value = last;
+        document.getElementById("otherAuthors").value = b.otherAuthors || "";
+        document.getElementById("editor").value = b.editor || "";
         document.getElementById("year").value = b.year || "";
         document.getElementById("isbn").value = b.isbn || "";
+        document.getElementById("upc").value = b.upc || "";
         document.getElementById("format").value = b.format || "Hardcover";
-        document.getElementById("shelf").value = b.shelf || "";
+        populateShelfSelects(b.shelf || "");
         document.getElementById("condition").value = b.condition || "Very Good";
         document.getElementById("jacket").value = b.jacket || "Intact / Fine";
         document.getElementById("rating").value = String(b.rating || 0);
@@ -897,6 +1245,7 @@
       els.form.reset();
       document.getElementById("bookId").value = "";
       document.getElementById("coverUrl").value = "";
+      populateShelfSelects("");
       els.searchResults.innerHTML = "";
       document.getElementById("dialogTitle").textContent = "Add / Scan Book";
       els.lookupStatus.textContent = "Scan a barcode, snap a cover, enter an ISBN, or search Title/Author.";
@@ -912,15 +1261,30 @@
       e.preventDefault();
       await stopScanner();
       const id = document.getElementById("bookId").value || crypto.randomUUID();
+      const chosenShelf = els.shelfSelect.value.trim();
+      const authorFirst = document.getElementById("authorFirst").value.trim();
+      const authorLast = document.getElementById("authorLast").value.trim();
+      const otherAuthors = document.getElementById("otherAuthors").value.trim();
+      const editor = document.getElementById("editor").value.trim();
+      const combinedAuthor = [authorFirst, authorLast].filter(Boolean).join(" ").trim();
+
+      if (chosenShelf && !shelves.includes(chosenShelf)) {
+        await persistShelves([...shelves, chosenShelf]);
+      }
       const entry = {
         id,
         title: document.getElementById("title").value.trim(),
-        author: document.getElementById("author").value.trim(),
+        authorFirst,
+        authorLast,
+        otherAuthors,
+        editor,
+        author: combinedAuthor,
         year: Number(document.getElementById("year").value) || null,
         isbn: normalizeIsbn(document.getElementById("isbn").value),
+        upc: normalizeIsbn(document.getElementById("upc").value),
         format: document.getElementById("format").value,
         coverUrl: document.getElementById("coverUrl").value.trim(),
-        shelf: document.getElementById("shelf").value.trim(),
+        shelf: chosenShelf,
         condition: document.getElementById("condition").value,
         jacket: document.getElementById("jacket").value,
         rating: Number(document.getElementById("rating").value) || 0,
@@ -934,7 +1298,7 @@
     });
 
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(books, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({ shelves, books }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -946,7 +1310,7 @@
     document.getElementById("resetBtn").addEventListener("click", async () => {
       if (!confirm("Reset to sample data?")) return;
       for (const sample of SAMPLES) await upsertBook(structuredClone(sample));
-      if (!currentUser) { books = structuredClone(SAMPLES); saveLocalBooks(); render(); }
+      if (!currentUser) { books = structuredClone(SAMPLES); saveLocalBooks(); populateShelfSelects(""); render(); }
     });
 
     document.getElementById("signUpBtn").addEventListener("click", async () => {
@@ -961,12 +1325,26 @@
 
     onAuthStateChanged(auth, async user => {
       if (unsubscribeBooks) { unsubscribeBooks(); unsubscribeBooks = null; }
+      if (unsubscribeShelves) { unsubscribeShelves(); unsubscribeShelves = null; }
       currentUser = user;
       if (user) {
         els.signedOut.style.display = "none";
         els.signedIn.style.display = "flex";
         els.userEmail.textContent = user.email;
         els.syncStatus.textContent = "Synced to Firestore";
+
+        const shelvesDocRef = doc(db, "users", user.uid, "settings", "shelves");
+        unsubscribeShelves = onSnapshot(shelvesDocRef, async snap => {
+          if (snap.exists() && Array.isArray(snap.data().list)) {
+            shelves = snap.data().list;
+            saveLocalShelves();
+          } else {
+            await setDoc(shelvesDocRef, { list: shelves });
+          }
+          populateShelfSelects(els.shelfSelect.value);
+          renderShelfManager();
+        });
+
         const colRef = userBooksCol(user.uid);
         const existing = await getDocs(colRef);
         if (existing.empty && books.length) {
@@ -975,6 +1353,7 @@
         unsubscribeBooks = onSnapshot(colRef, snap => {
           books = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           saveLocalBooks();
+          populateShelfSelects(els.shelfSelect.value);
           render();
         });
       } else {
@@ -983,11 +1362,14 @@
         els.userEmail.textContent = "";
         els.syncStatus.textContent = "Local-only mode (sign in to sync phone & computer)";
         books = loadLocalBooks();
+        shelves = loadLocalShelves();
+        populateShelfSelects("");
         render();
       }
     });
 
-    [els.search, els.readFilter, els.conditionFilter].forEach(el => el.addEventListener("input", render));
+    [els.search, els.sortBy, els.shelfFilter, els.readFilter, els.conditionFilter].forEach(el => el.addEventListener("input", render));
+    populateShelfSelects("");
     render();
   </script>
 </body>

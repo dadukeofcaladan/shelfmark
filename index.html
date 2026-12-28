@@ -64,12 +64,6 @@
       flex-shrink: 0;
       border: 1px solid rgba(255,255,255,0.25);
     }
-    .brand-logo-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
     h1 {
       margin: 0;
       font-family: "Playfair Display", Georgia, serif;
@@ -156,6 +150,33 @@
       opacity: 0.85;
       font-weight: 600;
     }
+
+    .read-progress-wrap {
+      margin-top: 0.55rem;
+      padding: 0 0.25rem;
+    }
+    .read-progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+    .read-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--orange);
+      transition: width 0.25s ease;
+    }
+    .read-progress-label {
+      margin-top: 0.32rem;
+      font-size: 0.75rem;
+      opacity: 0.88;
+      display: flex;
+      justify-content: space-between;
+    }
+
     .side-actions {
       display: flex;
       flex-direction: column;
@@ -403,11 +424,10 @@
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-logo-wrap" id="logoWrap">
-          <img
-            src="./logo.png"
-            alt="ShelfMark logo"
-            onerror="this.parentElement.innerHTML='<svg viewBox=&quot;0 0 64 64&quot; width=&quot;38&quot; height=&quot;38&quot;><path d=&quot;M10 52V14l14 14 14-14v38&quot; fill=&quot;none&quot; stroke=&quot;#1B365D&quot; stroke-width=&quot;7&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/><path d=&quot;M46 20c-8 0-12 4-12 9 0 11 18 7 18 18 0 5-5 8-13 8&quot; fill=&quot;none&quot; stroke=&quot;#D96B27&quot; stroke-width=&quot;6&quot; stroke-linecap=&quot;round&quot;/></svg>'"
-          />
+          <svg viewBox="0 0 64 64" width="38" height="38" aria-label="ShelfMark logo">
+            <path d="M10 52V14l14 14 14-14v38" fill="none" stroke="#1B365D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M46 20c-8 0-12 4-12 9 0 11 18 7 18 18 0 5-5 8-13 8" fill="none" stroke="#D96B27" stroke-width="6" stroke-linecap="round" />
+          </svg>
         </div>
         <div>
           <h1>ShelfMark</h1>
@@ -425,7 +445,8 @@
           </div>
         </div>
         <div id="signedInControls" style="display:none;flex-direction:column;gap:0.45rem;">
-          <div id="userEmailLabel" style="font-size:0.84rem;font-weight:600;word-break:break-all;"></div>
+          <div style="font-size:0.9rem;font-weight:600;line-height:1.25;">Hi, Alex</div>
+          <div style="font-size:0.78rem;opacity:0.88;line-height:1.3;">Every finished chapter keeps the shelf alive.</div>
           <button id="signOutBtn" type="button" class="small">Sign Out</button>
         </div>
         <div class="sync-status" id="syncStatus">Local-only mode (sign in to sync)</div>
@@ -452,6 +473,15 @@
             <span class="nav-count" id="countUnread">0</span>
           </button>
         </nav>
+        <div class="read-progress-wrap">
+          <div class="read-progress-track">
+            <div class="read-progress-fill" id="readProgressFill"></div>
+          </div>
+          <div class="read-progress-label">
+            <span id="readProgressText">0% read</span>
+            <span id="readProgressFraction">0 / 0</span>
+          </div>
+        </div>
       </div>
 
       <div>
@@ -713,7 +743,6 @@
       valueForm: document.getElementById("valueForm"),
       signedOut: document.getElementById("signedOutControls"),
       signedIn: document.getElementById("signedInControls"),
-      userEmail: document.getElementById("userEmailLabel"),
       syncStatus: document.getElementById("syncStatus"),
       lookupStatus: document.getElementById("lookupStatus"),
       toggleScannerBtn: document.getElementById("toggleScannerBtn"),
@@ -849,9 +878,17 @@
       }
       els.shelvesNav.innerHTML = html;
 
-      document.getElementById("countAll").textContent = books.length;
-      document.getElementById("countRead").textContent = books.filter(b => b.isRead).length;
-      document.getElementById("countUnread").textContent = books.filter(b => !b.isRead).length;
+      const totalBooks = books.length;
+      const readBooks = books.filter(b => b.isRead).length;
+      const pct = totalBooks ? Math.round((readBooks / totalBooks) * 100) : 0;
+
+      document.getElementById("countAll").textContent = totalBooks;
+      document.getElementById("countRead").textContent = readBooks;
+      document.getElementById("countUnread").textContent = totalBooks - readBooks;
+      document.getElementById("readProgressFill").style.width = `${pct}%`;
+      document.getElementById("readProgressText").textContent = `${pct}% read`;
+      document.getElementById("readProgressFraction").textContent = `${readBooks} / ${totalBooks}`;
+
       document.querySelectorAll("[data-status-nav]").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.statusNav === activeStatusFilter);
       });
@@ -1209,7 +1246,6 @@
 
     els.stopScannerBtn.addEventListener("click", stopScanner);
 
-    // Direct Cover Photo button + downscaling + live Tesseract worker
     document.getElementById("scanCoverBtn").addEventListener("click", () => {
       els.coverFileInput.value = "";
       els.coverFileInput.click();
@@ -1621,7 +1657,6 @@
       if (user) {
         els.signedOut.style.display = "none";
         els.signedIn.style.display = "flex";
-        els.userEmail.textContent = user.email;
         els.syncStatus.textContent = "Synced to Firestore";
 
         const shelvesDocRef = doc(db, "users", user.uid, "settings", "shelves");
@@ -1651,7 +1686,6 @@
       } else {
         els.signedOut.style.display = "flex";
         els.signedIn.style.display = "none";
-        els.userEmail.textContent = "";
         els.syncStatus.textContent = "Local-only mode (sign in to sync)";
         books = loadLocalBooks();
         shelves = loadLocalShelves();

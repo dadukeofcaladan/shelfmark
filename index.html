@@ -428,7 +428,7 @@
       overflow: hidden;
       border: 2px solid var(--orange);
     }
-    #nativeVideo { width: 100%; display: block; background: #000; }
+    #nativeVideo { width: 100%; display: block; background: #000; cursor: pointer; }
     #reader { width: 100%; max-width: 380px; margin-top: 0.6rem; }
     .lookup-status { font-size: 0.82rem; color: var(--muted); margin-top: 0.45rem; }
     .search-results { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.55rem; }
@@ -601,6 +601,7 @@
 
       <div class="side-actions" id="primaryActions">
         <button class="primary" id="addBtn">+ Add / Scan Book</button>
+        <button class="ghost" id="quickAddTitleBtn">Search by Title / ISBN</button>
         <button class="ghost" id="manageShelvesBtn">Manage Shelves</button>
         <button class="ghost" id="shareLibraryBtn">Share Library</button>
       </div>
@@ -841,6 +842,7 @@
       <div class="scan-box">
         <div class="scan-row">
           <button type="button" class="primary" id="toggleScannerBtn">Scan Barcode</button>
+          <button type="button" id="torchBtn" style="display:none;">Flashlight</button>
           <button type="button" id="stopScannerBtn" style="display:none;">Stop Camera</button>
           <button type="button" id="scanCoverBtn">Scan Cover Photo</button>
           <input type="file" id="coverFileInput" accept="image/*" capture="environment" hidden />
@@ -965,7 +967,7 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyAxgbaqrAFPVLmW38Ky4Wp6iBJRjp7clws",
+      apiKey: "AIzaSyAIdNsGy5k9K7E3K8Ktpor7mbvveEm5xH0",
       authDomain: "shelfmark-c18cc.firebaseapp.com",
       projectId: "shelfmark-c18cc",
       storageBucket: "shelfmark-c18cc.firebasestorage.app",
@@ -1004,6 +1006,7 @@
     let html5QrCode = null;
     let nativeStream = null;
     let scanLoopActive = false;
+    let torchOn = false;
     let lookupTimer = null;
 
     const els = {
@@ -1043,6 +1046,7 @@
       syncStatus: document.getElementById("syncStatus"),
       lookupStatus: document.getElementById("lookupStatus"),
       toggleScannerBtn: document.getElementById("toggleScannerBtn"),
+      torchBtn: document.getElementById("torchBtn"),
       stopScannerBtn: document.getElementById("stopScannerBtn"),
       coverFileInput: document.getElementById("coverFileInput"),
       videoWrap: document.getElementById("videoWrap"),
@@ -1095,7 +1099,7 @@
       document.getElementById("addBtn").click();
     });
     sidebarEl.addEventListener("click", e => {
-      if (window.innerWidth <= 820 && e.target.closest("[data-shelf-nav], [data-status-nav], [data-view-nav], #addBtn, #manageShelvesBtn, #importExcelBtn, #shareLibraryBtn")) {
+      if (window.innerWidth <= 820 && e.target.closest("[data-shelf-nav], [data-status-nav], [data-view-nav], #addBtn, #quickAddTitleBtn, #manageShelvesBtn, #importExcelBtn, #shareLibraryBtn")) {
         closeDrawer();
       }
     });
@@ -1914,6 +1918,9 @@
 
     async function stopScanner() {
       scanLoopActive = false;
+      torchOn = false;
+      els.torchBtn.style.display = "none";
+      els.torchBtn.textContent = "Flashlight";
       if (nativeStream) { nativeStream.getTracks().forEach(t => t.stop()); nativeStream = null; }
       els.videoWrap.style.display = "none";
       if (html5QrCode) { try { await html5QrCode.stop(); await html5QrCode.clear(); } catch {} html5QrCode = null; }
@@ -1921,19 +1928,61 @@
       els.stopScannerBtn.style.display = "none";
     }
 
+    function attachCameraEnhancements(stream) {
+      const track = stream.getVideoTracks()[0];
+      if (!track || typeof track.getCapabilities !== "function") return;
+      const caps = track.getCapabilities();
+
+      if (caps.torch) {
+        els.torchBtn.style.display = "inline-block";
+        els.torchBtn.onclick = async () => {
+          try {
+            torchOn = !torchOn;
+            await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+            els.torchBtn.textContent = torchOn ? "Flashlight On" : "Flashlight";
+          } catch {}
+        };
+      }
+
+      if (caps.focusMode && caps.focusMode.includes("continuous")) {
+        track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+      }
+      els.nativeVideo.onclick = async () => {
+        try {
+          if (caps.focusMode && caps.focusMode.includes("single-shot")) {
+            await track.applyConstraints({ advanced: [{ focusMode: "single-shot" }] });
+            setTimeout(() => {
+              if (caps.focusMode.includes("continuous")) {
+                track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+              }
+            }, 800);
+          }
+          els.lookupStatus.textContent = "Refocusing camera...";
+        } catch {}
+      };
+    }
+
     els.toggleScannerBtn.addEventListener("click", async () => {
       await stopScanner();
       els.toggleScannerBtn.style.display = "none";
       els.stopScannerBtn.style.display = "inline-block";
-      els.lookupStatus.textContent = "Starting rear camera...";
+      els.lookupStatus.textContent = "Starting high-res rear camera...";
       if ("BarcodeDetector" in window) {
         try {
           const detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"] });
-          nativeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+          nativeStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: "environment" },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 }
+            },
+            audio: false
+          });
           els.nativeVideo.srcObject = nativeStream;
           await els.nativeVideo.play();
           els.videoWrap.style.display = "block";
-          els.lookupStatus.textContent = "Hold the ISBN or UPC barcode steady in front of the camera...";
+          attachCameraEnhancements(nativeStream);
+          els.lookupStatus.textContent = "Hold barcode steady (tap video to refocus)...";
           scanLoopActive = true;
           const tick = async () => {
             if (!scanLoopActive) return;
@@ -2019,6 +2068,12 @@
     });
 
     document.getElementById("quickSearchBtn").addEventListener("click", () => searchByTitleAuthor(document.getElementById("quickQuery").value));
+    document.getElementById("quickQuery").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        searchByTitleAuthor(e.target.value);
+      }
+    });
     document.getElementById("lookupIsbnBtn").addEventListener("click", () => lookupByIsbn(document.getElementById("isbn").value));
     document.getElementById("isbn").addEventListener("input", e => {
       clearTimeout(lookupTimer);
@@ -2471,6 +2526,11 @@
       document.getElementById("dialogTitle").textContent = "Add / Scan Book";
       els.lookupStatus.textContent = "Scan a barcode, snap a cover, enter an ISBN, or search Title/Author.";
       els.dialog.showModal();
+    });
+
+    document.getElementById("quickAddTitleBtn").addEventListener("click", () => {
+      document.getElementById("addBtn").click();
+      setTimeout(() => document.getElementById("quickQuery").focus(), 60);
     });
 
     document.getElementById("prevBookBtn").addEventListener("click", () => {

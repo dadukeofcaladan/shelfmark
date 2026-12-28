@@ -2,1615 +2,2478 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#FBF8F3" />
-  <title>The Last Time I...</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShelfMark — Personal Library Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 52V14l14 14 14-14v38' fill='none' stroke='%231B365D' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 20c-8 0-12 4-12 9 0 11 18 7 18 18 0 5-5 8-13 8' fill='none' stroke='%23D96B27' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg: #FBF8F3;
+      --bg: #F5F7FA;
       --surface: #FFFFFF;
-      --surface-soft: #F3EEE6;
-      --text: #2D2A26;
-      --text-muted: #6E685F;
-      --border: #E6DFD5;
-      --sage: #6B8E78;
-      --sage-soft: #EAF1EC;
-      --amber: #D4A056;
-      --amber-soft: #FAF1E2;
-      --terra: #C97A63;
-      --terra-soft: #F9EAE5;
-      --slate: #6B8299;
-      --slate-soft: #EAF0F4;
-      --shadow: 0 4px 16px rgba(45, 42, 38, 0.06);
-      --radius: 16px;
+      --navy: #1B365D;
+      --navy-dark: #142847;
+      --orange: #D96B27;
+      --amber: #E08A3C;
+      --ink: #102033;
+      --muted: #4B5D73;
+      --border: #D6DFEA;
+      --sidebar-w: 268px;
     }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 0;
-      background: #ECE6DC;
-      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
+      font-family: "Inter", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
     }
 
+    .mobile-bar,
+    .mobile-close-btn,
+    .sidebar-backdrop {
+      display: none;
+    }
+
+    /* Two-column Goodreads-style layout */
     .app-shell {
-      width: 100%;
-      max-width: 440px;
-      min-height: 100vh;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      box-shadow: 0 0 40px rgba(45, 42, 38, 0.08);
-    }
-
-    .header {
-      padding: 16px 18px 12px;
-      background: var(--bg);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      border-bottom: 1px solid rgba(230, 223, 213, 0.7);
-    }
-
-    .header-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .brand {
-      font-family: 'Fraunces', serif;
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text);
-      margin: 0;
-    }
-
-    .member-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text);
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-    }
-
-    .avatar-dot {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 0.68rem;
-      font-weight: 700;
-    }
-
-    .header-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 10px;
-      gap: 8px;
-    }
-
-    .lead-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .switch {
-      width: 34px;
-      height: 20px;
-      background: var(--border);
-      border-radius: 999px;
-      position: relative;
-      transition: background 0.2s;
-    }
-
-    .switch::after {
-      content: '';
-      width: 14px;
-      height: 14px;
-      background: #fff;
-      border-radius: 50%;
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      transition: transform 0.2s;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-    }
-
-    .switch.active { background: var(--sage); }
-    .switch.active::after { transform: translateX(14px); }
-
-    .points-badge {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--sage);
-      background: var(--sage-soft);
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-
-    .main {
-      flex: 1;
-      padding: 14px 16px 96px;
-      overflow-y: auto;
-    }
-
-    .chips-row {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 10px;
-      margin-bottom: 6px;
-      scrollbar-width: none;
-    }
-    .chips-row::-webkit-scrollbar { display: none; }
-
-    .chip {
-      flex: 0 0 auto;
-      padding: 7px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-muted);
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .chip.active {
-      background: var(--text);
-      color: #fff;
-      border-color: var(--text);
-    }
-
-    .subcat-title {
-      font-size: 0.76rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      margin: 16px 0 8px 4px;
-    }
-
-    .task-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 10px;
-      box-shadow: var(--shadow);
-      cursor: pointer;
-      transition: transform 0.12s;
-    }
-
-    .task-card:active { transform: scale(0.99); }
-    .task-card.done-card { opacity: 0.72; background: var(--surface-soft); }
-
-    .task-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .task-title {
-      font-size: 0.98rem;
-      font-weight: 700;
-      margin: 0 0 3px;
-      color: var(--text);
-    }
-
-    .task-meta {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .mode-pill {
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    .mode-calendar { background: var(--slate-soft); color: var(--slate); }
-    .mode-interval { background: var(--sage-soft); color: var(--sage); }
-    .mode-log_only { background: var(--surface-soft); color: var(--text-muted); }
-    .mode-one_time { background: var(--amber-soft); color: #9C6921; }
-
-    .owner-pill {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--surface-soft);
-      color: var(--text-muted);
-    }
-
-    .owner-pill.general {
-      background: #EFECE6;
-      color: #5C564E;
-      border: 1px dashed #C7BFB3;
-    }
-
-    .status-pill {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .status-fresh { background: var(--sage-soft); color: var(--sage); }
-    .status-soon { background: var(--amber-soft); color: #A67328; }
-    .status-overdue { background: var(--terra-soft); color: var(--terra); }
-    .status-log { background: var(--surface-soft); color: var(--text-muted); }
-    .status-done { background: var(--sage-soft); color: var(--sage); }
-
-    .task-note-preview {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .health-bar-bg {
-      height: 6px;
-      background: var(--surface-soft);
-      border-radius: 999px;
-      margin-top: 10px;
-      overflow: hidden;
-    }
-
-    .health-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.3s;
-    }
-
-    .task-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .btn {
-      border: none;
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      transition: opacity 0.15s;
-    }
-
-    .btn:active { opacity: 0.8; }
-    .btn-primary { background: var(--sage); color: #fff; flex: 1; }
-    .btn-secondary { background: var(--surface-soft); color: var(--text); }
-    .btn-nudge { background: var(--amber-soft); color: #9C6921; }
-    .btn-danger { background: var(--terra-soft); color: var(--terra); }
-
-    .archive-toggle {
-      width: 100%;
-      margin-top: 14px;
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      color: var(--text-muted);
-    }
-
-    .period-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      background: var(--surface-soft);
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside.sidebar {
+      background: var(--navy);
+      color: #F5F7FA;
+      padding: 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-logo-wrap {
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
+      background: #FFFFFF;
       padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.25);
     }
-
-    .period-tab {
-      border: none;
-      background: transparent;
-      padding: 8px;
-      border-radius: 9px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-
-    .period-tab.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-    }
-
-    .goal-card, .chart-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 14px;
-      box-shadow: var(--shadow);
-    }
-
-    .goal-card {
-      background: linear-gradient(135deg, #EAF1EC 0%, #FAF1E2 100%);
-      box-shadow: none;
-    }
-
-    .goal-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--sage);
-      margin-bottom: 4px;
-    }
-
-    .goal-text {
-      font-family: 'Fraunces', serif;
-      font-size: 1.05rem;
-      font-weight: 600;
+    h1 {
       margin: 0;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 1.45rem;
+      line-height: 1.1;
+    }
+    .subtitle {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      margin-top: 0.15rem;
     }
 
-    .chart-header {
+    .side-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .side-card input {
+      width: 100%;
+      background: #FFFFFF;
+      color: var(--ink);
+      border-color: transparent;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.85rem;
+    }
+    .side-auth-btns {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .side-auth-btns button {
+      flex: 1;
+      padding: 0.4rem 0.5rem;
+      font-size: 0.82rem;
+    }
+    .sync-status {
+      font-size: 0.75rem;
+      opacity: 0.85;
+      line-height: 1.3;
+    }
+
+    .side-section-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      opacity: 0.7;
+      margin: 0 0 0.4rem 0.35rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
     }
-
-    .chart-title {
-      font-family: 'Fraunces', serif;
-      font-size: 1rem;
-      font-weight: 700;
-      margin: 0;
-    }
-
-    .mini-toggle {
-      display: inline-flex;
-      background: var(--surface-soft);
-      padding: 2px;
-      border-radius: 8px;
-      gap: 2px;
-    }
-
-    .mini-toggle button {
-      border: none;
-      background: transparent;
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-
-    .mini-toggle button.active {
-      background: var(--surface);
-      color: var(--text);
-    }
-
-    .chart-stats {
-      display: flex;
-      gap: 12px;
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-
-    .chart-stats strong { color: var(--text); }
-
-    .chart-svg {
-      width: 100%;
-      height: 168px;
-      display: block;
-      overflow: visible;
-    }
-
-    .podium {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 10px;
-      margin: 18px 0 20px;
-      padding: 0 6px;
-    }
-
-    .podium-spot {
-      flex: 1;
-      text-align: center;
+    .side-nav {
       display: flex;
       flex-direction: column;
-      align-items: center;
+      gap: 0.2rem;
     }
-
-    .podium-avatar {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      color: #fff;
-      font-weight: 700;
-      font-size: 1rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 6px;
-      border: 3px solid var(--surface);
-      box-shadow: var(--shadow);
-    }
-
-    .podium-name { font-size: 0.82rem; font-weight: 700; margin-bottom: 2px; }
-    .podium-pts { font-size: 0.74rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
-
-    .podium-block {
+    .nav-btn {
       width: 100%;
-      border-radius: 12px 12px 4px 4px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      padding-top: 8px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      color: var(--text);
-    }
-
-    .rank-1 .podium-block { height: 78px; background: var(--amber-soft); border: 1px solid #E5C896; }
-    .rank-2 .podium-block { height: 58px; background: var(--surface-soft); border: 1px solid var(--border); }
-    .rank-3 .podium-block { height: 44px; background: var(--terra-soft); border: 1px solid #E6BFB3; }
-
-    .rank-row {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .rank-num { font-weight: 700; color: var(--text-muted); width: 22px; text-align: center; }
-    .rank-info { flex: 1; }
-    .rank-name { font-weight: 700; font-size: 0.92rem; }
-    .rank-sub { font-size: 0.75rem; color: var(--text-muted); }
-
-    .activity-item {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 9px;
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-    }
-
-    .activity-body { flex: 1; }
-    .activity-title { font-size: 0.88rem; margin: 0 0 2px; line-height: 1.35; }
-    .activity-time { font-size: 0.74rem; color: var(--text-muted); }
-    .activity-note {
-      font-size: 0.78rem;
-      background: var(--surface-soft);
-      padding: 6px 8px;
-      border-radius: 8px;
-      margin-top: 6px;
-      color: var(--text);
-    }
-
-    .fab {
-      position: fixed;
-      bottom: 78px;
-      right: max(18px, calc(50% - 202px));
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background: var(--text);
-      color: #fff;
+      background: transparent;
+      color: #F5F7FA;
       border: none;
-      font-size: 1.6rem;
-      box-shadow: 0 6px 18px rgba(45, 42, 38, 0.25);
+      border-radius: 8px;
+      padding: 0.48rem 0.6rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
       cursor: pointer;
+    }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .nav-btn.active {
+      background: var(--orange);
+      color: #FFFFFF;
+    }
+    .nav-count {
+      font-size: 0.75rem;
+      opacity: 0.85;
+      font-weight: 600;
+    }
+
+    .read-progress-wrap {
+      margin-top: 0.55rem;
+      padding: 0 0.25rem;
+    }
+    .read-progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+    .read-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--orange);
+      transition: width 0.25s ease;
+    }
+    .read-progress-label {
+      margin-top: 0.32rem;
+      font-size: 0.75rem;
+      opacity: 0.88;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .side-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .side-actions button {
+      width: 100%;
+      text-align: center;
+      font-size: 0.88rem;
+    }
+    .side-actions button.ghost {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .side-actions button.ghost:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    main.content {
+      padding: 1.5rem 3.1rem 3rem 1.5rem;
+      max-width: 1180px;
+      width: 100%;
+    }
+
+    /* Right-hand jump rail */
+    .jump-rail {
+      position: fixed;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
       z-index: 30;
       display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 4px;
+      box-shadow: 0 4px 16px rgba(16, 32, 51, 0.08);
+      scrollbar-width: none;
+    }
+    .jump-rail::-webkit-scrollbar { display: none; }
+    .jump-rail button {
+      border: none;
+      background: transparent;
+      color: var(--navy);
+      font-size: 0.68rem;
+      font-weight: 600;
+      line-height: 1;
+      padding: 3px 5px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .jump-rail button:hover:not(:disabled) {
+      background: var(--orange);
+      color: #FFFFFF;
+    }
+    .jump-rail button:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 0.52rem 0.72rem;
+    }
+    button {
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 500;
+    }
+    button.primary {
+      background: var(--orange);
+      color: #fff;
+      border-color: var(--orange);
+    }
+    button.danger {
+      color: #9e2a2b;
+      border-color: #e5b8b8;
+      background: #fff7f7;
+    }
+    button.small {
+      padding: 0.32rem 0.58rem;
+      font-size: 0.8rem;
+    }
+    button.link-btn {
+      background: #FDF1E8;
+      color: #A64A12;
+      border: 1px solid #F0C7AA;
+      border-radius: 6px;
+      padding: 0.18rem 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    button.link-btn:hover {
+      background: var(--orange);
+      color: #FFFFFF;
+      border-color: var(--orange);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.15rem;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+    }
+    .stat .label { font-size: 0.8rem; color: var(--muted); }
+    .stat .value { font-size: 1.4rem; font-weight: 600; color: var(--navy); margin-top: 0.15rem; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1.2rem;
+    }
+    .toolbar input { flex: 1 1 220px; background: var(--surface); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .card-top {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+    }
+    .cover-wrap {
+      width: 78px;
+      height: 116px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #E8EEF5;
+      display: flex;
       align-items: center;
       justify-content: center;
     }
-
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
+    .cover-wrap img {
       width: 100%;
-      max-width: 440px;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
-      z-index: 25;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
-
-    .nav-btn {
-      border: none;
-      background: transparent;
+    .cover-fallback {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(155deg, var(--navy) 0%, #244878 100%);
+      color: #F5F7FA;
+      padding: 0.45rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 4px;
-    }
-
-    .nav-btn.active { color: var(--sage); }
-    .nav-icon { font-size: 1.15rem; }
-
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(45, 42, 38, 0.42);
-      display: none;
-      align-items: flex-end;
       justify-content: center;
-      z-index: 50;
+      text-align: center;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 0.7rem;
+      line-height: 1.2;
+      border-left: 4px solid var(--orange);
     }
-
-    .overlay.open { display: flex; }
-
-    .drawer {
-      width: 100%;
-      max-width: 440px;
-      max-height: 88vh;
-      background: var(--bg);
-      border-radius: 22px 22px 0 0;
-      padding: 18px 18px 28px;
-      overflow-y: auto;
-      box-shadow: 0 -8px 30px rgba(0,0,0,0.12);
-    }
-
-    .drawer-handle {
-      width: 40px;
-      height: 4px;
-      background: var(--border);
+    .card-head { flex: 1; min-width: 0; }
+    .title { font-family: "Playfair Display", Georgia, serif; font-size: 1.12rem; margin: 0 0 0.25rem; }
+    .meta { color: var(--muted); font-size: 0.86rem; line-height: 1.35; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
       border-radius: 999px;
-      margin: 0 auto 14px;
+      background: #E8EEF5;
+      color: var(--navy);
     }
-
-    .drawer h2 {
-      font-family: 'Fraunces', serif;
-      margin: 0 0 12px;
-      font-size: 1.25rem;
+    .badge.multi {
+      background: #FDF1E8;
+      color: #A64A12;
+      border: 1px solid #F0C7AA;
+      font-weight: 600;
     }
-
-    .field { margin-bottom: 12px; }
-    .field label {
-      display: block;
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+    .stars { color: var(--amber); font-size: 1rem; }
+    .comps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
     }
+    .comps a { color: var(--navy); text-decoration: underline; }
+    .card-actions { display: flex; gap: 0.4rem; margin-top: auto; padding-top: 0.35rem; }
 
-    .field input, .field select, .field textarea {
-      width: 100%;
-      padding: 10px 12px;
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      max-width: 640px;
+      width: calc(100% - 2rem);
+      background: var(--bg);
+    }
+    .scan-box {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
+      padding: 0.8rem;
+      margin-bottom: 0.85rem;
+    }
+    .scan-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    #videoWrap {
+      display: none;
+      margin-top: 0.65rem;
+      position: relative;
+      max-width: 380px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--orange);
+    }
+    #nativeVideo { width: 100%; display: block; background: #000; }
+    #reader { width: 100%; max-width: 380px; margin-top: 0.6rem; }
+    .lookup-status { font-size: 0.82rem; color: var(--muted); margin-top: 0.45rem; }
+    .search-results {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-top: 0.55rem;
+    }
+    .result-item, .shelf-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
       background: var(--surface);
-      font-family: inherit;
-      font-size: 0.9rem;
-      color: var(--text);
+      font-size: 0.88rem;
+      text-align: left;
     }
-
-    .field-row {
+    .shelf-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-height: 280px;
+      overflow-y: auto;
+      margin: 0.85rem 0;
+    }
+    .preview-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-top: 0.75rem;
+      max-height: 230px;
+      overflow: auto;
+      font-size: 0.82rem;
+    }
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .preview-table th, .preview-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.35rem 0.45rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .form-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.65rem;
     }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--muted); }
+    input, select, textarea { background: var(--surface); color: var(--ink); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
 
-    .toast {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-80px);
-      background: var(--text);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      z-index: 100;
-      transition: transform 0.25s ease;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.18);
-      max-width: 90%;
-      text-align: center;
-    }
+    /* Mobile slide-out drawer */
+    @media (max-width: 820px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
 
-    .toast.show { transform: translateX(-50%) translateY(0); }
+      .mobile-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--navy);
+        color: #F5F7FA;
+        padding: 0.65rem 0.9rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .mobile-menu-btn,
+      .mobile-close-btn {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 8px;
+        padding: 0.35rem 0.65rem;
+        font-size: 1.05rem;
+        line-height: 1.2;
+      }
+      .mobile-close-btn {
+        display: inline-block;
+        margin-left: auto;
+      }
+      .mobile-brand {
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 1.25rem;
+        font-weight: 700;
+        flex: 1;
+      }
 
-    .reset-link {
-      display: block;
-      margin: 22px auto 0;
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 0.76rem;
-      text-decoration: underline;
-      cursor: pointer;
+      .sidebar-backdrop.open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(16, 32, 51, 0.55);
+        z-index: 49;
+      }
+
+      aside.sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(300px, 86vw);
+        z-index: 50;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        transition: transform 0.24s ease;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28);
+      }
+      aside.sidebar.open {
+        transform: translateX(0);
+      }
+
+      main.content {
+        padding: 0.95rem 2.35rem 2.5rem 0.95rem;
+      }
+      .jump-rail {
+        right: 4px;
+        padding: 4px 2px;
+      }
+      .jump-rail button {
+        font-size: 0.62rem;
+        padding: 2px 4px;
+      }
+      .stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+        margin-bottom: 0.85rem;
+      }
+      .stat {
+        padding: 0.6rem 0.65rem;
+      }
+      .stat .label {
+        font-size: 0.7rem;
+      }
+      .stat .value {
+        font-size: 1.1rem;
+      }
     }
   </style>
 </head>
 <body>
+  <header class="mobile-bar">
+    <button type="button" class="mobile-menu-btn" id="openDrawerBtn" aria-label="Open shelves and menu">☰</button>
+    <div class="mobile-brand">ShelfMark</div>
+    <button type="button" class="primary small" id="mobileAddBtn">+ Add</button>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
   <div class="app-shell">
-    <div id="toast" class="toast"></div>
-
-    <header class="header">
-      <div class="header-top">
-        <h1 class="brand">The Last Time I...</h1>
-        <button class="member-pill" onclick="openMemberSwitcher()">
-          <span id="activeAvatar" class="avatar-dot">A</span>
-          <span id="activeName">Alex</span>
-          <span>▾</span>
-        </button>
-      </div>
-      <div class="header-controls">
-        <div class="lead-toggle" onclick="toggleLeadMode()">
-          <div id="leadSwitch" class="switch"></div>
-          <span>Household Lead Mode</span>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo-wrap" id="logoWrap">
+          <svg viewBox="0 0 64 64" width="38" height="38" aria-label="ShelfMark logo">
+            <path d="M10 52V14l14 14 14-14v38" fill="none" stroke="#1B365D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M46 20c-8 0-12 4-12 9 0 11 18 7 18 18 0 5-5 8-13 8" fill="none" stroke="#D96B27" stroke-width="6" stroke-linecap="round" />
+          </svg>
         </div>
-        <div id="activePoints" class="points-badge">0 pts</div>
-      </div>
-    </header>
-
-    <main id="mainContent" class="main"></main>
-
-    <button id="fab" class="fab" onclick="openAddTaskModal()" title="Add Task">+</button>
-
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="tasks" onclick="switchTab('tasks')">
-        <span class="nav-icon">✓</span>
-        <span>Tasks</span>
-      </button>
-      <button class="nav-btn" data-tab="leaderboard" onclick="switchTab('leaderboard')">
-        <span class="nav-icon">🏆</span>
-        <span>Leaderboard</span>
-      </button>
-      <button class="nav-btn" data-tab="activity" onclick="switchTab('activity')">
-        <span class="nav-icon">🕒</span>
-        <span>Activity</span>
-      </button>
-    </nav>
-  </div>
-
-  <div id="taskOverlay" class="overlay" onclick="closeOverlayOnBg(event, 'taskOverlay')">
-    <div class="drawer">
-      <div class="drawer-handle"></div>
-      <div id="taskDrawerBody"></div>
-    </div>
-  </div>
-
-  <div id="addOverlay" class="overlay" onclick="closeOverlayOnBg(event, 'addOverlay')">
-    <div class="drawer">
-      <div class="drawer-handle"></div>
-      <h2>Add a Task</h2>
-      <div class="field">
-        <label>Task Name</label>
-        <input id="newTitle" type="text" placeholder="e.g., Replace AC filter or Clean out hall closet" />
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label>Division</label>
-          <select id="newDivision">
-            <option>Vehicles</option>
-            <option>Home & Living</option>
-            <option>Finance & Bills</option>
-            <option>Pets</option>
-            <option>Work & Admin</option>
-            <option>Health & Personal</option>
-          </select>
+        <div>
+          <h1>ShelfMark</h1>
+          <div class="subtitle">Personal Library Tracker</div>
         </div>
-        <div class="field">
-          <label>Sub-category</label>
-          <input id="newSubcat" type="text" placeholder="e.g., Volvo, Bedroom" />
+        <button type="button" class="mobile-close-btn" id="closeDrawerBtn" aria-label="Close menu">✕</button>
+      </div>
+
+      <div class="side-card">
+        <div id="signedOutControls" style="display:flex;flex-direction:column;gap:0.45rem;">
+          <input id="emailInput" type="email" placeholder="Account email" />
+          <input id="passwordInput" type="password" placeholder="Password (6+ chars)" />
+          <div class="side-auth-btns">
+            <button class="primary" id="signInBtn" type="button">Sign In</button>
+            <button id="signUpBtn" type="button">Create</button>
+          </div>
+        </div>
+        <div id="signedInControls" style="display:none;flex-direction:column;gap:0.45rem;">
+          <div style="font-size:0.9rem;font-weight:600;line-height:1.25;">Hi, Alex</div>
+          <div style="font-size:0.78rem;opacity:0.88;line-height:1.3;">Every finished chapter keeps the shelf alive.</div>
+          <button id="signOutBtn" type="button" class="small">Sign Out</button>
+        </div>
+        <div class="sync-status" id="syncStatus">Local-only mode (sign in to sync)</div>
+      </div>
+
+      <div class="side-actions">
+        <button class="primary" id="addBtn">+ Add / Scan Book</button>
+        <button class="ghost" id="manageShelvesBtn">Manage Shelves</button>
+      </div>
+
+      <div>
+        <div class="side-section-title">Reading Status</div>
+        <nav class="side-nav" id="statusNav">
+          <button type="button" class="nav-btn active" data-status-nav="all">
+            <span>All Books</span>
+            <span class="nav-count" id="countAll">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-status-nav="read">
+            <span>Read</span>
+            <span class="nav-count" id="countRead">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-status-nav="unread">
+            <span>Unread</span>
+            <span class="nav-count" id="countUnread">0</span>
+          </button>
+        </nav>
+        <div class="read-progress-wrap">
+          <div class="read-progress-track">
+            <div class="read-progress-fill" id="readProgressFill"></div>
+          </div>
+          <div class="read-progress-label">
+            <span id="readProgressText">0% read</span>
+            <span id="readProgressFraction">0 / 0</span>
+          </div>
         </div>
       </div>
-      <div class="field">
-        <label>Tracking Mode</label>
-        <select id="newMode" onchange="toggleNewModeFields()">
-          <option value="interval">Interval-Based (Rolling countdown)</option>
-          <option value="calendar">Calendar-Based (Fixed day of month)</option>
-          <option value="one_time">One-Time Task (Archives when done)</option>
-          <option value="log_only">Log-Only (Do-by date, no countdown)</option>
+
+      <div>
+        <div class="side-section-title">
+          <span>Your Shelves</span>
+          <button type="button" id="quickManageShelvesBtn" style="background:none;border:none;color:#F5F7FA;padding:0;font-size:0.72rem;text-decoration:underline;cursor:pointer;">Edit</button>
+        </div>
+        <nav class="side-nav" id="shelvesNav"></nav>
+      </div>
+
+      <div class="side-actions" style="margin-top:auto;">
+        <button class="ghost small" id="importExcelBtn">Import Excel / CSV</button>
+        <button class="ghost small" id="exportJsonBtn">Export JSON Backup</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section class="stats" id="stats"></section>
+      <section class="toolbar">
+        <input id="searchInput" placeholder="Search title, author, editor, publisher, edition, ISBN, shelf..." />
+        <select id="sortBy">
+          <option value="author_asc">Sort: Author Last Name (A–Z)</option>
+          <option value="author_desc">Sort: Author Last Name (Z–A)</option>
+          <option value="title_asc">Sort: Title (A–Z)</option>
+          <option value="title_desc">Sort: Title (Z–A)</option>
+          <option value="year_desc">Sort: Published (Newest)</option>
+          <option value="year_asc">Sort: Published (Oldest)</option>
+          <option value="print_year_desc">Sort: Printed (Newest)</option>
+          <option value="print_year_asc">Sort: Printed (Oldest)</option>
+          <option value="value_desc">Sort: Value (High–Low)</option>
+          <option value="value_asc">Sort: Value (Low–High)</option>
+          <option value="publisher_asc">Sort: Publisher (A–Z)</option>
+          <option value="pages_desc">Sort: Pages (Most–Least)</option>
+          <option value="pages_asc">Sort: Pages (Least–Most)</option>
         </select>
+        <select id="sortBy2">
+          <option value="none">Then by: None</option>
+          <option value="year_asc" selected>Then by: Published (Oldest)</option>
+          <option value="year_desc">Then by: Published (Newest)</option>
+          <option value="print_year_asc">Then by: Printed (Oldest)</option>
+          <option value="print_year_desc">Then by: Printed (Newest)</option>
+          <option value="title_asc">Then by: Title (A–Z)</option>
+          <option value="title_desc">Then by: Title (Z–A)</option>
+          <option value="author_asc">Then by: Author (A–Z)</option>
+          <option value="publisher_asc">Then by: Publisher (A–Z)</option>
+          <option value="value_desc">Then by: Value (High–Low)</option>
+          <option value="pages_asc">Then by: Pages (Least–Most)</option>
+        </select>
+        <select id="conditionFilter">
+          <option value="all">All Conditions</option>
+          <option value="Fine">Fine</option>
+          <option value="Near Fine">Near Fine</option>
+          <option value="Very Good">Very Good</option>
+          <option value="Good">Good</option>
+          <option value="Fair">Fair</option>
+        </select>
+      </section>
+      <section class="grid" id="bookGrid"></section>
+    </main>
+    <nav class="jump-rail" id="jumpRail" aria-label="Quick jump index"></nav>
+  </div>
+
+  <!-- Import Excel / CSV Dialog -->
+  <dialog id="importDialog" style="max-width:720px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+      <h2 style="margin:0;font-family:'Playfair Display',serif;">Import Excel / CSV</h2>
+      <button type="button" id="downloadTemplateBtn" class="small">Download Template (.xlsx)</button>
+    </div>
+    <p class="meta" style="margin:0.45rem 0 0.75rem;">
+      Supports <strong>.xlsx, .xls, .xlsm, and .csv</strong>. Columns can include Title, Author First/Last Name (or Author), Additional Authors, Editor, Publisher, Edition, Pages, ISBN, Year Published, Year Printed, Format, Shelf, Condition, Dust Jacket, Rating, Value, Read, Cover URL, and Notes.
+    </p>
+    <div class="scan-row">
+      <button type="button" class="primary" id="chooseExcelBtn">Choose Spreadsheet</button>
+      <input type="file" id="excelFileInput" accept=".xlsx,.xls,.xlsm,.csv" hidden />
+      <label style="flex-direction:row;align-items:center;gap:0.35rem;margin-left:auto;cursor:pointer;">
+        <input type="checkbox" id="skipDuplicatesChk" checked style="width:auto;" />
+        <span>Skip duplicates (ISBN / Title+Author)</span>
+      </label>
+    </div>
+    <div class="lookup-status" id="importStatus">No spreadsheet selected yet.</div>
+    <div class="preview-box" id="importPreview" style="display:none;"></div>
+    <div class="dialog-actions">
+      <button type="button" id="cancelImportBtn">Cancel</button>
+      <button type="button" class="primary" id="confirmImportBtn" disabled>Import Books</button>
+    </div>
+  </dialog>
+
+  <!-- Quick Add Value Dialog -->
+  <dialog id="valueDialog" style="max-width:360px;">
+    <form id="valueForm">
+      <h2 style="margin:0 0 0.25rem;font-family:'Playfair Display',serif;">Add / Update Value</h2>
+      <div id="valueBookTitle" class="meta" style="margin-bottom:0.85rem;"></div>
+      <input type="hidden" id="valueBookId" />
+      <div class="form-grid">
+        <label class="full">Est. Value ($) <input id="quickValue" type="number" step="1" min="0" placeholder="e.g. 25" /></label>
       </div>
-      <div id="newIntervalFields" class="field-row">
-        <div class="field">
-          <label>Every</label>
-          <input id="newEveryNum" type="number" min="1" value="30" />
+      <div class="dialog-actions">
+        <button type="button" id="cancelValueBtn">Cancel</button>
+        <button type="submit" class="primary">Save Value</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Manage Shelves Dialog -->
+  <dialog id="shelvesDialog">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+      <h2 style="margin:0;font-family:'Playfair Display',serif;">Manage Shelves</h2>
+      <button type="button" id="closeShelvesBtn">Done</button>
+    </div>
+    <p class="meta" style="margin:0.4rem 0 0.75rem;">Create preset shelves here so you can assign books from a dropdown and browse them from the sidebar.</p>
+    <form id="addShelfForm" style="display:flex;gap:0.45rem;">
+      <input id="newShelfInput" placeholder="e.g. Study - Top Shelf" style="flex:1;" required />
+      <button type="submit" class="primary">Add Shelf</button>
+    </form>
+    <div class="shelf-list" id="shelfList"></div>
+  </dialog>
+
+  <!-- Add / Edit Book Dialog -->
+  <dialog id="bookDialog">
+    <form id="bookForm">
+      <h2 id="dialogTitle" style="margin:0 0 0.75rem;font-family:'Playfair Display',serif;">Add / Scan Book</h2>
+      <input type="hidden" id="bookId" />
+
+      <div class="scan-box">
+        <div class="scan-row">
+          <button type="button" class="primary" id="toggleScannerBtn">Scan Barcode</button>
+          <button type="button" id="stopScannerBtn" style="display:none;">Stop Camera</button>
+          <button type="button" id="scanCoverBtn">Scan Cover Photo</button>
+          <input type="file" id="coverFileInput" accept="image/*" capture="environment" hidden />
         </div>
-        <div class="field">
-          <label>Unit</label>
-          <select id="newEveryUnit">
-            <option value="days">Days</option>
-            <option value="weeks">Weeks</option>
-            <option value="months">Months</option>
-            <option value="years">Years</option>
+
+        <div id="videoWrap">
+          <video id="nativeVideo" playsinline muted></video>
+        </div>
+        <div id="reader"></div>
+
+        <div style="display:flex;gap:0.4rem;margin-top:0.65rem;">
+          <input id="quickQuery" placeholder="Or search by Title / Author..." style="flex:1;" />
+          <button type="button" id="quickSearchBtn">Find Book</button>
+        </div>
+        <div class="search-results" id="searchResults"></div>
+        <div class="lookup-status" id="lookupStatus">Scan a barcode, snap a cover, enter an ISBN, or search Title/Author.</div>
+      </div>
+
+      <div class="form-grid">
+        <label>ISBN (auto-fills details)
+          <div style="display:flex;gap:0.4rem;">
+            <input id="isbn" placeholder="9780441172719" style="flex:1;" />
+            <button type="button" id="lookupIsbnBtn">Lookup</button>
+          </div>
+        </label>
+        <label>UPC (12-digit retail barcode)
+          <input id="upc" placeholder="Optional retail UPC" />
+        </label>
+        <label class="full">Title* <input id="title" required /></label>
+        <label>Author First Name <input id="authorFirst" placeholder="e.g. Frank" /></label>
+        <label>Author Last Name <input id="authorLast" placeholder="e.g. Herbert" /></label>
+        <label class="full">Additional Authors (optional, comma-separated)
+          <input id="otherAuthors" placeholder="e.g. Brian Herbert, Kevin J. Anderson" />
+        </label>
+        <label class="full">Editor(s) (optional, for edited nonfiction volumes)
+          <input id="editor" placeholder="e.g. Mark Juergensmeyer" />
+        </label>
+        <label>Publisher <input id="publisher" placeholder="e.g. G.P. Putnam's Sons" /></label>
+        <label>Pages <input id="pages" type="number" min="1" step="1" placeholder="e.g. 256" /></label>
+        <label class="full">Cover Image URL (auto-filled or paste custom link)
+          <input id="coverUrl" placeholder="https://..." />
+        </label>
+        <label>Year Published <input id="year" type="number" /></label>
+        <label>Year Printed <input id="printYear" type="number" placeholder="e.g. 1970 (if later impression)" /></label>
+        <label>Format
+          <select id="format">
+            <option>Hardcover</option>
+            <option>Paperback</option>
+            <option>Trade Paperback</option>
+            <option>Mass Market</option>
           </select>
+        </label>
+        <label>Edition / Printing
+          <input id="edition" placeholder="e.g. 1st Ed. / 2nd Printing, BCE" />
+        </label>
+        <label>Shelf Location
+          <div style="display:flex;gap:0.4rem;">
+            <select id="shelf" style="flex:1;"></select>
+            <button type="button" id="openShelvesFromBookBtn" title="Manage preset shelves">+ Shelves</button>
+          </div>
+        </label>
+        <label>Condition
+          <select id="condition">
+            <option>Fine</option>
+            <option>Near Fine</option>
+            <option selected>Very Good</option>
+            <option>Good</option>
+            <option>Fair</option>
+          </select>
+        </label>
+        <label>Dust Jacket
+          <select id="jacket">
+            <option>Intact / Fine</option>
+            <option>Clipped / Worn</option>
+            <option>No Jacket</option>
+            <option>N/A</option>
+          </select>
+        </label>
+        <label>Rating (0–5)
+          <select id="rating">
+            <option value="0">Unrated</option>
+            <option value="1">1 ★</option>
+            <option value="2">2 ★★</option>
+            <option value="3">3 ★★★</option>
+            <option value="4">4 ★★★★</option>
+            <option value="5">5 ★★★★★</option>
+          </select>
+        </label>
+        <label>Est. Value ($) <input id="value" type="number" step="1" min="0" placeholder="e.g. 25" /></label>
+        <label class="full">
+          <span><input type="checkbox" id="isRead" style="width:auto;margin-right:0.35rem;" />I have read this book</span>
+        </label>
+        <label class="full">Edition &amp; Condition Notes <textarea id="notes" rows="2"></textarea></label>
+      </div>
+      <div class="dialog-actions" style="justify-content:space-between;flex-wrap:wrap;gap:0.45rem;">
+        <div id="editNavBtns" style="display:none;gap:0.4rem;">
+          <button type="button" id="prevBookBtn" class="small">← Prev</button>
+          <button type="button" id="nextBookBtn" class="small">Next →</button>
+        </div>
+        <div style="display:flex;gap:0.45rem;margin-left:auto;flex-wrap:wrap;">
+          <button type="button" id="cancelBtn">Cancel</button>
+          <button type="button" id="saveAndNextBtn" class="primary" style="display:none;">Save &amp; Next →</button>
+          <button type="submit" class="primary">Save Book</button>
         </div>
       </div>
-      <div id="newCalendarFields" class="field" style="display:none;">
-        <label>Day of Month (1–31)</label>
-        <input id="newDayOfMonth" type="number" min="1" max="31" value="25" />
-      </div>
-      <div id="newDueFields" class="field" style="display:none;">
-        <label id="newDueLabel">Target Due Date (Optional)</label>
-        <input id="newDueDate" type="date" />
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label>Assign To</label>
-          <select id="newAssignee"></select>
-        </div>
-        <div class="field">
-          <label>Base Points</label>
-          <input id="newPoints" type="number" min="1" max="500" placeholder="Auto (25 / 10)" />
-        </div>
-      </div>
-      <div id="newLastDoneField" class="field">
-        <label>Last Done Date</label>
-        <input id="newLastDone" type="date" />
-      </div>
-      <div class="field">
-        <label>Notes / Milestone</label>
-        <textarea id="newNotes" rows="2" placeholder="e.g., Schedule around 104k miles"></textarea>
-      </div>
-      <button class="btn btn-primary" style="width:100%;" onclick="saveNewTask()">Save Task</button>
-    </div>
-  </div>
+    </form>
+  </dialog>
 
-  <div id="memberOverlay" class="overlay" onclick="closeOverlayOnBg(event, 'memberOverlay')">
-    <div class="drawer">
-      <div class="drawer-handle"></div>
-      <h2>Who's Checking In?</h2>
-      <div id="memberList"></div>
-      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
-      <div class="field">
-        <label>Add Family Member</label>
-        <div style="display:flex;gap:8px;">
-          <input id="addMemberName" type="text" placeholder="Name" />
-          <button class="btn btn-secondary" onclick="addFamilyMember()">Add</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, getDoc, setDoc, deleteDoc, getDocs, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-  <script>
-    const STORAGE_KEY = 'the_last_time_i_v4';
-    const PALETTE = ['#6B8E78', '#C97A63', '#6B8299', '#D4A056', '#8E7899', '#5F8F8B'];
+    const firebaseConfig = {
+      apiKey: "AIzaSyAxgbaqrAFPVLmW38Ky4Wp6iBJRjp7clws",
+      authDomain: "shelfmark-c18cc.firebaseapp.com",
+      projectId: "shelfmark-c18cc",
+      storageBucket: "shelfmark-c18cc.firebasestorage.app",
+      messagingSenderId: "849142265982",
+      appId: "1:849142265982:web:2f2d0ded75797a51ff002f",
+      measurementId: "G-1EZBD2J0GB"
+    };
 
-    function defaultState() {
-      const now = Date.now();
-      const day = 86400000;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const STORAGE_KEY = "shelfmark_library_v6";
+    const SHELVES_KEY = "shelfmark_shelves_v2";
+    const DEFAULT_SHELVES = [
+      "To Read Stack"
+    ];
+    const SAMPLES = [];
+
+    let books = loadLocalBooks();
+    let currentFilteredBooks = [];
+    let shelves = loadLocalShelves();
+    let pendingImportRows = [];
+    let activeStatusFilter = "all";
+    let activeShelfFilter = "all";
+    let currentUser = null;
+    let unsubscribeBooks = null;
+    let unsubscribeShelves = null;
+    let html5QrCode = null;
+    let nativeStream = null;
+    let scanLoopActive = false;
+    let lookupTimer = null;
+
+    const els = {
+      stats: document.getElementById("stats"),
+      grid: document.getElementById("bookGrid"),
+      jumpRail: document.getElementById("jumpRail"),
+      search: document.getElementById("searchInput"),
+      sortBy: document.getElementById("sortBy"),
+      sortBy2: document.getElementById("sortBy2"),
+      conditionFilter: document.getElementById("conditionFilter"),
+      shelvesNav: document.getElementById("shelvesNav"),
+      dialog: document.getElementById("bookDialog"),
+      form: document.getElementById("bookForm"),
+      shelfSelect: document.getElementById("shelf"),
+      shelvesDialog: document.getElementById("shelvesDialog"),
+      shelfList: document.getElementById("shelfList"),
+      valueDialog: document.getElementById("valueDialog"),
+      valueForm: document.getElementById("valueForm"),
+      importDialog: document.getElementById("importDialog"),
+      excelFileInput: document.getElementById("excelFileInput"),
+      importStatus: document.getElementById("importStatus"),
+      importPreview: document.getElementById("importPreview"),
+      confirmImportBtn: document.getElementById("confirmImportBtn"),
+      skipDuplicatesChk: document.getElementById("skipDuplicatesChk"),
+      signedOut: document.getElementById("signedOutControls"),
+      signedIn: document.getElementById("signedInControls"),
+      syncStatus: document.getElementById("syncStatus"),
+      lookupStatus: document.getElementById("lookupStatus"),
+      toggleScannerBtn: document.getElementById("toggleScannerBtn"),
+      stopScannerBtn: document.getElementById("stopScannerBtn"),
+      coverFileInput: document.getElementById("coverFileInput"),
+      videoWrap: document.getElementById("videoWrap"),
+      nativeVideo: document.getElementById("nativeVideo"),
+      searchResults: document.getElementById("searchResults")
+    };
+
+    /* Mobile drawer controls */
+    const sidebarEl = document.querySelector("aside.sidebar");
+    const backdropEl = document.getElementById("sidebarBackdrop");
+    const openDrawer = () => {
+      sidebarEl.classList.add("open");
+      backdropEl.classList.add("open");
+    };
+    const closeDrawer = () => {
+      sidebarEl.classList.remove("open");
+      backdropEl.classList.remove("open");
+    };
+    document.getElementById("openDrawerBtn").addEventListener("click", openDrawer);
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    backdropEl.addEventListener("click", closeDrawer);
+    document.getElementById("mobileAddBtn").addEventListener("click", () => {
+      document.getElementById("addBtn").click();
+    });
+    sidebarEl.addEventListener("click", e => {
+      if (window.innerWidth <= 820 && e.target.closest("[data-shelf-nav], [data-status-nav], #addBtn, #manageShelvesBtn, #importExcelBtn")) {
+        closeDrawer();
+      }
+    });
+
+    function getBookValue(b) {
+      if (b.value !== undefined && b.value !== null && b.value !== "") {
+        const n = Number(b.value);
+        return Number.isFinite(n) ? n : null;
+      }
+      const lo = b.valLow !== undefined && b.valLow !== null && b.valLow !== "" ? Number(b.valLow) : null;
+      const hi = b.valHigh !== undefined && b.valHigh !== null && b.valHigh !== "" ? Number(b.valHigh) : null;
+      if (lo !== null && hi !== null) return Math.round((lo + hi) / 2);
+      return lo ?? hi ?? null;
+    }
+
+    function splitName(fullName) {
+      const clean = (fullName || "").trim();
+      if (!clean) return { first: "", last: "" };
+      if (clean.includes(",")) {
+        const [last, ...rest] = clean.split(",");
+        return { first: rest.join(" ").trim(), last: last.trim() };
+      }
+      const parts = clean.split(/\s+/);
+      if (parts.length === 1) return { first: "", last: parts[0] };
+      const last = parts.pop();
+      return { first: parts.join(" "), last };
+    }
+
+    function getAuthorParts(b) {
+      if (b.authorFirst || b.authorLast) {
+        return {
+          first: (b.authorFirst || "").trim(),
+          last: (b.authorLast || "").trim()
+        };
+      }
+      return splitName(b.author || "");
+    }
+
+    function formatPrimaryAuthor(b) {
+      const { first, last } = getAuthorParts(b);
+      if (first && last) return `${first} ${last}`;
+      return last || first || b.author || "";
+    }
+
+    function formatAuthorSortKey(b) {
+      const { first, last } = getAuthorParts(b);
+      if (last || first) return `${last}, ${first}`.toLowerCase();
+      return (b.editor || b.title || "").toLowerCase();
+    }
+
+    function formatYearMeta(b) {
+      const pub = b.year ? `pub. ${b.year}` : "";
+      const prt = b.printYear ? `printed ${b.printYear}` : "";
+      if (pub && prt) return `${pub} · ${prt}`;
+      return pub || prt || "";
+    }
+
+    function compareByMode(a, b, mode) {
+      if (!mode || mode === "none") return 0;
+      if (mode === "author_asc") return formatAuthorSortKey(a).localeCompare(formatAuthorSortKey(b));
+      if (mode === "author_desc") return formatAuthorSortKey(b).localeCompare(formatAuthorSortKey(a));
+      if (mode === "title_asc") return (a.title || "").localeCompare(b.title || "");
+      if (mode === "title_desc") return (b.title || "").localeCompare(a.title || "");
+      if (mode === "year_desc") return (Number(b.year) || 0) - (Number(a.year) || 0);
+      if (mode === "year_asc") return (Number(a.year) || 9999) - (Number(b.year) || 9999);
+      if (mode === "print_year_desc") return (Number(b.printYear || b.year) || 0) - (Number(a.printYear || a.year) || 0);
+      if (mode === "print_year_asc") return (Number(a.printYear || a.year) || 9999) - (Number(b.printYear || b.year) || 9999);
+      if (mode === "value_desc") return (getBookValue(b) || 0) - (getBookValue(a) || 0);
+      if (mode === "value_asc") return (getBookValue(a) ?? 999999) - (getBookValue(b) ?? 999999);
+      if (mode === "publisher_asc") return (a.publisher || "").localeCompare(b.publisher || "");
+      if (mode === "pages_desc") return (Number(b.pages) || 0) - (Number(a.pages) || 0);
+      if (mode === "pages_asc") return (Number(a.pages) || 999999) - (Number(b.pages) || 999999);
+      return 0;
+    }
+
+    function resolveCoverUrl(b) {
+      if (b.coverUrl && b.coverUrl.trim()) return b.coverUrl.trim();
+      const isbn = normalizeIsbn(b.isbn);
+      if (isbn.length === 10 || isbn.length === 13) {
+        return `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg`;
+      }
+      return "";
+    }
+
+    function loadLocalBooks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : structuredClone(SAMPLES);
+      } catch {
+        return structuredClone(SAMPLES);
+      }
+    }
+    function saveLocalBooks() { localStorage.setItem(STORAGE_KEY, JSON.stringify(books)); }
+
+    function loadLocalShelves() {
+      try {
+        const raw = localStorage.getItem(SHELVES_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed)
+          ? [...parsed].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
+          : structuredClone(DEFAULT_SHELVES);
+      } catch {
+        return structuredClone(DEFAULT_SHELVES);
+      }
+    }
+    function saveLocalShelves() { localStorage.setItem(SHELVES_KEY, JSON.stringify(shelves)); }
+
+    function mergeBookShelvesIntoList(bookList) {
+      const merged = new Set(shelves);
+      for (const b of bookList) {
+        if (b.shelf && b.shelf.trim()) merged.add(b.shelf.trim());
+      }
+      return Array.from(merged).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    }
+
+    async function persistShelves(nextShelves) {
+      shelves = Array.from(new Set(nextShelves.map(s => s.trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      saveLocalShelves();
+      populateShelfSelects(els.shelfSelect.value);
+      renderSidebarShelves();
+      renderShelfManager();
+      if (currentUser) {
+        await setDoc(doc(db, "users", currentUser.uid, "settings", "shelves"), { list: shelves });
+      }
+    }
+
+    function populateShelfSelects(selectedValue = "") {
+      const allShelves = mergeBookShelvesIntoList(books);
+      const options = [`<option value="">-- Unassigned --</option>`]
+        .concat(allShelves.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`));
+      if (selectedValue && !allShelves.includes(selectedValue)) {
+        options.push(`<option value="${escapeHtml(selectedValue)}">${escapeHtml(selectedValue)}</option>`);
+      }
+      els.shelfSelect.innerHTML = options.join("");
+      els.shelfSelect.value = selectedValue || "";
+    }
+
+    function renderSidebarShelves() {
+      const allShelves = mergeBookShelvesIntoList(books);
+      const unassignedCount = books.filter(b => !(b.shelf || "").trim()).length;
+
+      let html = `
+        <button type="button" class="nav-btn ${activeShelfFilter === "all" ? "active" : ""}" data-shelf-nav="all">
+          <span>All Shelves</span>
+          <span class="nav-count">${books.length}</span>
+        </button>
+      `;
+      html += allShelves.map(name => {
+        const count = books.filter(b => b.shelf === name).length;
+        const isActive = activeShelfFilter === name ? "active" : "";
+        return `
+          <button type="button" class="nav-btn ${isActive}" data-shelf-nav="${escapeHtml(name)}">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(name)}</span>
+            <span class="nav-count">${count}</span>
+          </button>
+        `;
+      }).join("");
+      if (unassignedCount > 0 || activeShelfFilter === "__unassigned__") {
+        html += `
+          <button type="button" class="nav-btn ${activeShelfFilter === "__unassigned__" ? "active" : ""}" data-shelf-nav="__unassigned__">
+            <span>Unassigned</span>
+            <span class="nav-count">${unassignedCount}</span>
+          </button>
+        `;
+      }
+      els.shelvesNav.innerHTML = html;
+
+      const totalBooks = books.length;
+      const readBooks = books.filter(b => b.isRead).length;
+      const pct = totalBooks ? Math.round((readBooks / totalBooks) * 100) : 0;
+
+      document.getElementById("countAll").textContent = totalBooks;
+      document.getElementById("countRead").textContent = readBooks;
+      document.getElementById("countUnread").textContent = totalBooks - readBooks;
+      document.getElementById("readProgressFill").style.width = `${pct}%`;
+      document.getElementById("readProgressText").textContent = `${pct}% read`;
+      document.getElementById("readProgressFraction").textContent = `${readBooks} / ${totalBooks}`;
+
+      document.querySelectorAll("[data-status-nav]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.statusNav === activeStatusFilter);
+      });
+    }
+
+    function renderShelfManager() {
+      const sortedShelves = [...shelves].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      if (!sortedShelves.length) {
+        els.shelfList.innerHTML = `<div class="meta">No preset shelves yet. Add one above.</div>`;
+        return;
+      }
+      els.shelfList.innerHTML = sortedShelves.map((name, idx) => {
+        const count = books.filter(b => b.shelf === name).length;
+        return `
+          <div class="shelf-row">
+            <div>
+              <strong>${escapeHtml(name)}</strong>
+              <span class="meta"> (${count} ${count === 1 ? "book" : "books"})</span>
+            </div>
+            <div style="display:flex;gap:0.35rem;">
+              <button type="button" class="small" data-rename-shelf="${idx}">Rename</button>
+              <button type="button" class="small danger" data-delete-shelf="${idx}">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function userBooksCol(uid) { return collection(db, "users", uid, "books"); }
+
+    function buildCatalogEntry(entry, uid) {
+      const cleanIsbn = normalizeIsbn(entry.isbn);
       return {
-        activeTab: 'tasks',
-        activeDivision: 'All',
-        activeMemberId: 'm1',
-        leadMode: false,
-        showCompletedOneTime: false,
-        leaderboardPeriod: 'month',
-        historyGranularity: 'week',
-        historyMetric: 'points',
-        historyMemberId: 'all',
-        selectedBucketIdx: null,
-        familyGoal: 'Winner picks Friday night takeout & movie 🍕',
-        members: [
-          { id: 'm1', name: 'Alex', color: '#6B8E78', role: 'lead' },
-          { id: 'm2', name: 'Alyssa', color: '#C97A63', role: 'member' },
-          { id: 'm3', name: 'Leo', color: '#6B8299', role: 'member' },
-          { id: 'm4', name: 'Maya', color: '#D4A056', role: 'member' }
-        ],
-        tasks: [
-          { id: 't1', title: 'Oil change', division: 'Vehicles', subcat: 'Volvo', mode: 'interval', everyNum: 6, everyUnit: 'months', lastDone: '2025-11-24', assignee: 'm1', basePoints: 50, notes: '98,850 miles — schedule a change when you get to 104k~' },
-          { id: 't2', title: 'Tire rotation', division: 'Vehicles', subcat: 'Volvo', mode: 'interval', everyNum: 6, everyUnit: 'months', lastDone: '2025-11-12', assignee: 'm1', basePoints: 30, notes: 'Done at Discount Tire' },
-          { id: 't3', title: 'Replaced wiper blades', division: 'Vehicles', subcat: 'Volvo', mode: 'interval', everyNum: 12, everyUnit: 'months', lastDone: '2026-11-13', assignee: null, basePoints: 20, notes: '' },
-          { id: 't4', title: 'Filled car’s oil', division: 'Vehicles', subcat: 'Volvo', mode: 'log_only', dueDate: '', lastDone: '2026-12-22', assignee: 'm1', basePoints: 10, notes: 'Topped off oil level' },
-          { id: 't5', title: 'Tires filled', division: 'Vehicles', subcat: 'Volvo', mode: 'log_only', dueDate: '', lastDone: '2026-12-22', assignee: null, basePoints: 10, notes: 'Checked PSI on all four tires' },
-          { id: 't6', title: 'Car wash', division: 'Vehicles', subcat: 'Volvo', mode: 'log_only', dueDate: '2027-01-10', lastDone: '2026-11-13', assignee: null, basePoints: 15, notes: '' },
-          { id: 't7', title: 'Interior vacuum', division: 'Vehicles', subcat: 'Volvo', mode: 'log_only', dueDate: '', lastDone: '2026-11-13', assignee: 'm3', basePoints: 20, notes: '' },
-          { id: 't8', title: 'Wash bed sheets', division: 'Home & Living', subcat: 'Bedroom', mode: 'interval', everyNum: 4, everyUnit: 'weeks', lastDone: '2026-12-10', assignee: 'm2', basePoints: 25, notes: 'Warm cycle, extra rinse' },
-          { id: 't9', title: 'Replace AC filter', division: 'Home & Living', subcat: 'HVAC & Utility', mode: 'interval', everyNum: 90, everyUnit: 'days', lastDone: '2026-10-05', assignee: null, basePoints: 25, notes: 'Size 20x25x1 MERV 11' },
-          { id: 't10', title: 'Streaming bundle auto-bill', division: 'Finance & Bills', subcat: 'Subscriptions', mode: 'calendar', dayOfMonth: 25, lastDone: '2026-11-25', assignee: 'm2', basePoints: 15, notes: 'Auto-charged on the 25th every month' },
-          { id: 't11', title: 'Artie & Arcito monthly preventative', division: 'Pets', subcat: 'Health', mode: 'interval', everyNum: 30, everyUnit: 'days', lastDone: '2026-12-02', assignee: 'm4', basePoints: 25, notes: 'Give with evening dinner' },
-          { id: 't12', title: 'Back up hard drives', division: 'Work & Admin', subcat: 'Tech', mode: 'interval', everyNum: 30, everyUnit: 'days', lastDone: '2026-12-18', assignee: 'm1', basePoints: 25, notes: 'Sync archive folder to external SSD' },
-          { id: 't13', title: 'Drop off donation box', division: 'Home & Living', subcat: 'Errands', mode: 'one_time', dueDate: '2027-01-05', completed: false, completedAt: null, lastDone: '', assignee: null, basePoints: 40, notes: 'Trunk of the Volvo' }
-        ],
-        logs: [
-          { id: 'l1', taskId: 't4', taskTitle: 'Filled car’s oil', memberId: 'm1', points: 10, isEarly: false, timestamp: now - 5 * day, note: 'Topped off oil level' },
-          { id: 'l2', taskId: 't5', taskTitle: 'Tires filled', memberId: 'm1', points: 10, isEarly: false, timestamp: now - 5 * day, note: 'Checked PSI' },
-          { id: 'l3', taskId: 't12', taskTitle: 'Back up hard drives', memberId: 'm1', points: 30, isEarly: true, timestamp: now - 9 * day, note: 'Early Bird!' },
-          { id: 'l4', taskId: 't8', taskTitle: 'Wash bed sheets', memberId: 'm2', points: 30, isEarly: true, timestamp: now - 17 * day, note: 'Fresh linen day' },
-          { id: 'l5', taskId: 't7', taskTitle: 'Interior vacuum', memberId: 'm3', points: 20, isEarly: false, timestamp: now - 12 * day, note: 'Quick tidy' },
-          { id: 'l6', taskId: 't11', taskTitle: 'Artie & Arcito monthly preventative', memberId: 'm4', points: 30, isEarly: true, timestamp: now - 25 * day, note: 'Both took it easily' },
-          { id: 'l7', taskId: 't9', taskTitle: 'Replace AC filter', memberId: 'm3', points: 30, isEarly: true, timestamp: now - 39 * day, note: 'Swapped in 2 minutes' },
-          { id: 'l8', taskId: 't6', taskTitle: 'Car wash', memberId: 'm2', points: 15, isEarly: false, timestamp: now - 44 * day, note: 'Foam bath' },
-          { id: 'l9', taskId: 't1', taskTitle: 'Oil change', memberId: 'm1', points: 50, isEarly: false, timestamp: now - 78 * day, note: 'Full synthetic' },
-          { id: 'l10', taskId: 't8', taskTitle: 'Wash bed sheets', memberId: 'm4', points: 25, isEarly: true, timestamp: now - 108 * day, note: 'Helped fold too' }
-        ]
+        isbn: cleanIsbn,
+        title: entry.title || "",
+        authorFirst: entry.authorFirst || "",
+        authorLast: entry.authorLast || "",
+        otherAuthors: entry.otherAuthors || "",
+        editor: entry.editor || "",
+        author: entry.author || "",
+        publisher: entry.publisher || "",
+        edition: entry.edition || "",
+        pages: entry.pages ?? null,
+        year: entry.year ?? null,
+        printYear: entry.printYear ?? null,
+        format: entry.format || "Hardcover",
+        coverUrl: entry.coverUrl || "",
+        updatedBy: uid,
+        updatedAt: serverTimestamp()
       };
     }
 
-    let state = loadState();
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-        const v3 = localStorage.getItem('the_last_time_i_v3');
-        if (v3) {
-          const parsed = JSON.parse(v3);
-          return { ...defaultState(), ...parsed };
-        }
-      } catch (e) {}
-      return defaultState();
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function getMember(id) {
-      if (!id) return { id: null, name: 'General', color: '#8C857B', isGeneral: true };
-      return state.members.find(m => m.id === id) || { id: null, name: 'General', color: '#8C857B', isGeneral: true };
-    }
-
-    function buildAssigneeOptions(selectedId) {
-      const generalSelected = !selectedId ? 'selected' : '';
-      const memberOpts = state.members.map(m =>
-        `<option value="${m.id}" ${m.id === selectedId ? 'selected' : ''}>${m.name}</option>`
-      ).join('');
-      return `<option value="" ${generalSelected}>General (Up for grabs)</option>${memberOpts}`;
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
-    }
-
-    function daysFromInterval(num, unit) {
-      if (unit === 'days') return num;
-      if (unit === 'weeks') return num * 7;
-      if (unit === 'months') return num * 30;
-      if (unit === 'years') return num * 365;
-      return num;
-    }
-
-    function getTaskStatus(task) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const base = Number(task.basePoints) || (task.mode === 'one_time' || task.mode === 'log_only' ? 10 : 25);
-
-      if (task.mode === 'one_time') {
-        if (task.completed) {
-          return { label: 'Completed', cls: 'status-done', color: '#6B8E78', pct: 100, points: base, nextDueText: 'Archived' };
-        }
-        if (!task.dueDate) {
-          return { label: 'One-Time', cls: 'status-log', color: '#D4A056', pct: 50, points: base, nextDueText: 'No due date' };
-        }
-        const due = new Date(task.dueDate + 'T00:00:00');
-        const diffDays = Math.round((due - today) / 86400000);
-        const nextDueText = due.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-        if (diffDays < 0) return { label: `${Math.abs(diffDays)}d overdue`, cls: 'status-overdue', color: '#C97A63', pct: 100, points: base, nextDueText };
-        if (diffDays <= 5) return { label: diffDays === 0 ? 'Due today' : `In ${diffDays}d`, cls: 'status-soon', color: '#D4A056', pct: 75, points: base, nextDueText };
-        return { label: `In ${diffDays}d`, cls: 'status-fresh', color: '#6B8E78', pct: 30, points: base, nextDueText };
+    async function publishToCatalog(entry, { onlyIfMissing = false } = {}) {
+      const cleanIsbn = normalizeIsbn(entry.isbn);
+      if (!currentUser || !cleanIsbn) return;
+      const ref = doc(db, "catalog", cleanIsbn);
+      if (onlyIfMissing) {
+        const snap = await getDoc(ref);
+        if (snap.exists()) return;
       }
-
-      if (task.mode === 'log_only') {
-        if (!task.dueDate) {
-          return { label: 'Log Only', cls: 'status-log', color: '#6B8299', pct: 100, points: base, nextDueText: 'No do-by date' };
-        }
-        const due = new Date(task.dueDate + 'T00:00:00');
-        const diffDays = Math.round((due - today) / 86400000);
-        const nextDueText = due.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-        if (diffDays < 0) return { label: `${Math.abs(diffDays)}d past do-by`, cls: 'status-overdue', color: '#C97A63', pct: 100, points: base, nextDueText };
-        if (diffDays <= 5) return { label: diffDays === 0 ? 'Do today' : `Do in ${diffDays}d`, cls: 'status-soon', color: '#D4A056', pct: 75, points: base, nextDueText };
-        return { label: `Do ${formatShortDate(task.dueDate)}`, cls: 'status-log', color: '#6B8299', pct: 40, points: base, nextDueText };
-      }
-
-      const last = task.lastDone ? new Date(task.lastDone + 'T00:00:00') : new Date(today);
-      let nextDue;
-
-      if (task.mode === 'calendar') {
-        const dom = Number(task.dayOfMonth) || 1;
-        nextDue = new Date(today.getFullYear(), today.getMonth(), dom);
-        if (nextDue < today) nextDue = new Date(today.getFullYear(), today.getMonth() + 1, dom);
-      } else {
-        const spanDays = daysFromInterval(Number(task.everyNum) || 30, task.everyUnit || 'days');
-        nextDue = new Date(last.getTime() + spanDays * 86400000);
-      }
-
-      const diffDays = Math.round((nextDue - today) / 86400000);
-      const nextDueText = nextDue.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-
-      if (diffDays < 0) {
-        return { label: `${Math.abs(diffDays)}d overdue`, cls: 'status-overdue', color: '#C97A63', pct: 100, points: Math.max(5, Math.round(base * 0.5)), nextDueText };
-      }
-      if (diffDays <= 5) {
-        return { label: diffDays === 0 ? 'Due today' : `In ${diffDays}d`, cls: 'status-soon', color: '#D4A056', pct: 75, points: base, nextDueText };
-      }
-      return { label: `In ${diffDays}d`, cls: 'status-fresh', color: '#6B8E78', pct: 30, points: Math.round(base * 1.2), nextDueText };
+      await setDoc(ref, buildCatalogEntry(entry, currentUser.uid), { merge: true });
     }
 
-    function formatShortDate(dateStr) {
-      if (!dateStr) return 'Never';
-      const d = new Date(dateStr + 'T00:00:00');
-      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    }
-
-    function getMemberPoints(memberId, period) {
-      const now = Date.now();
-      const cutoff = period === 'week' ? now - 7 * 86400000 : period === 'month' ? now - 30 * 86400000 : 0;
-      return state.logs
-        .filter(l => l.memberId === memberId && l.timestamp >= cutoff)
-        .reduce((sum, l) => sum + (l.points || 0), 0);
-    }
-
-    function getMemberEarlyCount(memberId, period) {
-      const now = Date.now();
-      const cutoff = period === 'week' ? now - 7 * 86400000 : period === 'month' ? now - 30 * 86400000 : 0;
-      return state.logs.filter(l => l.memberId === memberId && l.timestamp >= cutoff && l.isEarly).length;
-    }
-
-    function buildHistoryBuckets() {
-      const gran = state.historyGranularity;
-      const memberId = state.historyMemberId;
-      const metric = state.historyMetric;
-      const logs = memberId === 'all' ? state.logs : state.logs.filter(l => l.memberId === memberId);
-
-      const now = new Date();
-      const buckets = [];
-
-      if (gran === 'week') {
-        const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-        const weekMs = 7 * 86400000;
-        for (let i = 7; i >= 0; i--) {
-          const start = endOfToday - (i + 1) * weekMs;
-          const end = endOfToday - i * weekMs;
-          const labelDate = new Date(end - 86400000);
-          const label = `W${8 - i}`;
-          const rangeText = `${new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${labelDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
-          const matching = logs.filter(l => l.timestamp >= start && l.timestamp < end);
-          const value = metric === 'points'
-            ? matching.reduce((s, l) => s + (l.points || 0), 0)
-            : matching.length;
-          buckets.push({ label, rangeText, value, count: matching.length });
+    async function upsertBook(entry) {
+      if (currentUser) {
+        await setDoc(doc(db, "users", currentUser.uid, "books", entry.id), entry);
+        if (normalizeIsbn(entry.isbn)) {
+          try { await publishToCatalog(entry); } catch {}
         }
       } else {
-        for (let i = 5; i >= 0; i--) {
-          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-          const start = d.getTime();
-          const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1).getTime();
-          const label = d.toLocaleDateString('en-US', { month: 'short' });
-          const rangeText = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-          const matching = logs.filter(l => l.timestamp >= start && l.timestamp < end);
-          const value = metric === 'points'
-            ? matching.reduce((s, l) => s + (l.points || 0), 0)
-            : matching.length;
-          buckets.push({ label, rangeText, value, count: matching.length });
-        }
+        const idx = books.findIndex(x => x.id === entry.id);
+        if (idx >= 0) books[idx] = entry; else books.unshift(entry);
+        saveLocalBooks();
+        populateShelfSelects(els.shelfSelect.value);
+        render();
       }
-      return buckets;
     }
 
-    function renderHistoryChart() {
-      const buckets = buildHistoryBuckets();
-      const maxVal = Math.max(1, ...buckets.map(b => b.value));
-      const total = buckets.reduce((s, b) => s + b.value, 0);
-      const avg = Math.round(total / buckets.length);
-      const current = buckets[buckets.length - 1]?.value || 0;
-      const prev = buckets[buckets.length - 2]?.value || 0;
-      const delta = current - prev;
-      const deltaText = delta === 0 ? 'flat' : `${delta > 0 ? '+' : ''}${delta}`;
+    async function removeBook(id) {
+      if (currentUser) {
+        await deleteDoc(doc(db, "users", currentUser.uid, "books", id));
+      } else {
+        books = books.filter(x => x.id !== id);
+        saveLocalBooks();
+        populateShelfSelects(els.shelfSelect.value);
+        render();
+      }
+    }
 
-      const selectedIdx = (state.selectedBucketIdx !== null && state.selectedBucketIdx < buckets.length)
-        ? state.selectedBucketIdx
-        : buckets.length - 1;
-      const selected = buckets[selectedIdx];
+    function normalizeIsbn(raw) { return (raw || "").replace(/[^0-9X]/gi, "").toUpperCase(); }
 
-      const barColor = state.historyMemberId === 'all'
-        ? '#6B8E78'
-        : getMember(state.historyMemberId).color;
+    /* Excel / CSV Import helpers */
+    function pickField(row, aliases) {
+      const map = new Map();
+      for (const [k, v] of Object.entries(row)) {
+        map.set(String(k).toLowerCase().replace(/[^a-z0-9]/g, ""), v);
+      }
+      for (const alias of aliases) {
+        const key = alias.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (map.has(key) && map.get(key) !== undefined && map.get(key) !== null && String(map.get(key)).trim() !== "") {
+          return String(map.get(key)).trim();
+        }
+      }
+      return "";
+    }
 
-      const svgBars = buckets.map((b, i) => {
-        const x = 14 + i * 47;
-        const barW = 28;
-        const chartH = 112;
-        const h = Math.max(4, Math.round((b.value / maxVal) * chartH));
-        const y = 16 + (chartH - h);
-        const isSelected = i === selectedIdx;
-        return `
-          <g style="cursor:pointer;" onclick="selectChartBucket(${i})">
-            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="7" fill="${barColor}" opacity="${isSelected ? '1' : '0.45'}" />
-            <text x="${x + barW / 2}" y="148" text-anchor="middle" font-size="10.5" font-weight="${isSelected ? '700' : '500'}" fill="${isSelected ? '#2D2A26' : '#6E685F'}">${b.label}</text>
-          </g>
-        `;
-      }).join('');
+    function parseNumOrNull(raw) {
+      if (!raw) return null;
+      const n = Number(String(raw).replace(/[^0-9.-]/g, ""));
+      return Number.isFinite(n) ? n : null;
+    }
 
-      const memberChips = [
-        `<button class="chip ${state.historyMemberId === 'all' ? 'active' : ''}" style="padding:4px 10px;font-size:0.74rem;" onclick="setHistoryMember('all')">Household</button>`,
-        ...state.members.map(m =>
-          `<button class="chip ${state.historyMemberId === m.id ? 'active' : ''}" style="padding:4px 10px;font-size:0.74rem;" onclick="setHistoryMember('${m.id}')">${m.name}</button>`
-        )
-      ].join('');
+    function parseBool(raw) {
+      const s = String(raw || "").trim().toLowerCase();
+      return ["true", "yes", "y", "1", "read", "done", "x"].includes(s);
+    }
 
-      const unitLabel = state.historyMetric === 'points' ? 'pts' : 'tasks';
+    function mapRowToBook(row) {
+      const title = pickField(row, ["title", "booktitle", "name"]);
+      if (!title) return null;
 
-      return `
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3 class="chart-title">Productivity Over Time</h3>
-            <div style="display:flex;gap:4px;">
-              <div class="mini-toggle">
-                <button class="${state.historyGranularity === 'week' ? 'active' : ''}" onclick="setHistoryGranularity('week')">Weeks</button>
-                <button class="${state.historyGranularity === 'month' ? 'active' : ''}" onclick="setHistoryGranularity('month')">Months</button>
-              </div>
-              <div class="mini-toggle">
-                <button class="${state.historyMetric === 'points' ? 'active' : ''}" onclick="setHistoryMetric('points')">Pts</button>
-                <button class="${state.historyMetric === 'tasks' ? 'active' : ''}" onclick="setHistoryMetric('tasks')">Done</button>
-              </div>
-            </div>
-          </div>
-          <div class="chips-row" style="margin-bottom:4px;padding-bottom:4px;">${memberChips}</div>
-          <div class="chart-stats">
-            <span>Selected (${selected.rangeText}): <strong>${selected.value} ${unitLabel}</strong></span>
-            <span>Avg: <strong>${avg}</strong></span>
-            <span>vs prior: <strong>${deltaText}</strong></span>
-          </div>
-          <svg class="chart-svg" viewBox="0 0 392 162" role="img" aria-label="Productivity over time bar chart">
-            <line x1="8" y1="128" x2="386" y2="128" stroke="#E6DFD5" stroke-width="1" />
-            <line x1="8" y1="72" x2="386" y2="72" stroke="#E6DFD5" stroke-width="1" stroke-dasharray="3 3" />
-            ${svgBars}
-          </svg>
-        </div>
+      let authorFirst = pickField(row, ["authorfirst", "authorfirstname", "firstname", "first"]);
+      let authorLast = pickField(row, ["authorlast", "authorlastname", "lastname", "last"]);
+      const rawAuthor = pickField(row, ["author", "authors", "primaryauthor", "writer"]);
+      if ((!authorFirst && !authorLast) && rawAuthor) {
+        const split = splitName(rawAuthor);
+        authorFirst = split.first;
+        authorLast = split.last;
+      }
+
+      const otherAuthors = pickField(row, ["otherauthors", "additionalauthors", "coauthors", "secondaryauthors"]);
+      const editor = pickField(row, ["editor", "editors", "editedby"]);
+      const publisher = pickField(row, ["publisher", "press", "imprint"]);
+      const edition = pickField(row, ["edition", "printing", "impression"]);
+      const pages = parseNumOrNull(pickField(row, ["pages", "pagecount", "numberofpages", "numpages"]));
+      const isbn = normalizeIsbn(pickField(row, ["isbn", "isbn13", "isbn10"]));
+      const upc = normalizeIsbn(pickField(row, ["upc", "barcode"]));
+      const year = parseNumOrNull(pickField(row, ["yearpublished", "year", "publicationyear", "pubyear", "date"]));
+      const printYear = parseNumOrNull(pickField(row, ["yearprinted", "printyear", "printingyear", "impressionyear"]));
+      const format = pickField(row, ["format", "binding", "type"]) || "Hardcover";
+      const shelf = pickField(row, ["shelf", "shelflocation", "location", "bookshelf"]);
+      const condition = pickField(row, ["condition", "grade"]) || "Very Good";
+      const jacket = pickField(row, ["jacket", "dustjacket", "dj"]) || "Intact / Fine";
+      const ratingRaw = parseNumOrNull(pickField(row, ["rating", "stars"]));
+      const rating = ratingRaw ? Math.max(0, Math.min(5, Math.round(ratingRaw))) : 0;
+      const singleVal = parseNumOrNull(pickField(row, ["value", "estvalue", "price"]));
+      const loVal = parseNumOrNull(pickField(row, ["vallow", "estvaluelow", "valuelow", "minvalue"]));
+      const hiVal = parseNumOrNull(pickField(row, ["valhigh", "estvaluehigh", "valuehigh", "maxvalue"]));
+      const value = singleVal ?? (loVal !== null && hiVal !== null ? Math.round((loVal + hiVal) / 2) : (loVal ?? hiVal));
+      const isRead = parseBool(pickField(row, ["isread", "read", "status", "finished"]));
+      const notes = pickField(row, ["notes", "editionnotes", "conditionnotes", "comments"]);
+      let coverUrl = pickField(row, ["coverurl", "cover", "image", "imageurl", "thumbnail"]);
+      if (!coverUrl && (isbn.length === 10 || isbn.length === 13)) {
+        coverUrl = `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg`;
+      }
+
+      return {
+        id: crypto.randomUUID(),
+        title,
+        authorFirst,
+        authorLast,
+        otherAuthors,
+        editor,
+        author: [authorFirst, authorLast].filter(Boolean).join(" ").trim() || rawAuthor,
+        publisher,
+        edition,
+        pages,
+        year,
+        printYear,
+        isbn,
+        upc,
+        format,
+        coverUrl,
+        shelf,
+        condition,
+        jacket,
+        rating,
+        value,
+        isRead,
+        notes
+      };
+    }
+
+    function isDuplicateBook(candidate, existingList) {
+      const cIsbn = normalizeIsbn(candidate.isbn);
+      const cTitle = (candidate.title || "").trim().toLowerCase();
+      const cLast = (candidate.authorLast || "").trim().toLowerCase();
+      return existingList.some(b => {
+        const bIsbn = normalizeIsbn(b.isbn);
+        if (cIsbn && bIsbn && cIsbn === bIsbn) return true;
+        return cTitle && b.title?.trim().toLowerCase() === cTitle
+          && (b.authorLast || "").trim().toLowerCase() === cLast;
+      });
+    }
+
+    function renderImportPreview() {
+      if (!pendingImportRows.length) {
+        els.importPreview.style.display = "none";
+        els.confirmImportBtn.disabled = true;
+        return;
+      }
+      const sample = pendingImportRows.slice(0, 8);
+      els.importPreview.innerHTML = `
+        <table class="preview-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Publisher</th>
+              <th>Edition</th>
+              <th>Pages</th>
+              <th>Pub.</th>
+              <th>Printed</th>
+              <th>Value</th>
+              <th>Shelf</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sample.map(b => `
+              <tr>
+                <td>${escapeHtml(b.title)}</td>
+                <td>${escapeHtml(formatPrimaryAuthor(b))}</td>
+                <td>${escapeHtml(b.publisher)}</td>
+                <td>${escapeHtml(b.edition)}</td>
+                <td>${b.pages || ""}</td>
+                <td>${b.year || ""}</td>
+                <td>${b.printYear || ""}</td>
+                <td>${b.value !== null ? `$${b.value}` : ""}</td>
+                <td>${escapeHtml(b.shelf)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
       `;
+      els.importPreview.style.display = "block";
+      els.confirmImportBtn.disabled = false;
     }
 
-    function setHistoryGranularity(g) {
-      state.historyGranularity = g;
-      state.selectedBucketIdx = null;
-      saveState();
+    document.getElementById("importExcelBtn").addEventListener("click", () => {
+      pendingImportRows = [];
+      els.excelFileInput.value = "";
+      els.importStatus.textContent = "No spreadsheet selected yet.";
+      els.importPreview.style.display = "none";
+      els.confirmImportBtn.disabled = true;
+      els.importDialog.showModal();
+    });
+
+    document.getElementById("cancelImportBtn").addEventListener("click", () => {
+      els.importDialog.close();
+    });
+
+    document.getElementById("chooseExcelBtn").addEventListener("click", () => {
+      els.excelFileInput.value = "";
+      els.excelFileInput.click();
+    });
+
+    els.excelFileInput.addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!window.XLSX) {
+        els.importStatus.textContent = "Spreadsheet parser failed to load—check connection.";
+        return;
+      }
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const firstSheet = wb.SheetNames[0];
+        const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: "" });
+        pendingImportRows = rawRows.map(mapRowToBook).filter(Boolean);
+        els.importStatus.textContent = `Found ${pendingImportRows.length} valid book row(s) in "${firstSheet}". Previewing up to 8:`;
+        renderImportPreview();
+      } catch (err) {
+        els.importStatus.textContent = `Could not read spreadsheet (${err?.message || "parse error"}).`;
+      }
+    });
+
+    document.getElementById("downloadTemplateBtn").addEventListener("click", () => {
+      if (!window.XLSX) return;
+      const rows = [{
+        "Title": "",
+        "Author First Name": "",
+        "Author Last Name": "",
+        "Additional Authors": "",
+        "Editor": "",
+        "Publisher": "",
+        "Edition": "",
+        "Pages": "",
+        "ISBN": "",
+        "Year Published": "",
+        "Year Printed": "",
+        "Format": "Hardcover",
+        "Shelf": "To Read Stack",
+        "Condition": "Very Good",
+        "Dust Jacket": "Intact / Fine",
+        "Rating": "",
+        "Value": "",
+        "Read": "No",
+        "Cover URL": "",
+        "Notes": ""
+      }];
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Books");
+      XLSX.writeFile(wb, "shelfmark-import-template.xlsx");
+    });
+
+    document.getElementById("confirmImportBtn").addEventListener("click", async () => {
+      if (!pendingImportRows.length) return;
+      const skipDupes = els.skipDuplicatesChk.checked;
+      let imported = 0;
+      let skipped = 0;
+      const newShelves = new Set(shelves);
+
+      for (const candidate of pendingImportRows) {
+        if (skipDupes && isDuplicateBook(candidate, books)) {
+          skipped++;
+          continue;
+        }
+        if (candidate.shelf) newShelves.add(candidate.shelf);
+        await upsertBook(candidate);
+        imported++;
+      }
+
+      if (newShelves.size !== shelves.length) {
+        await persistShelves(Array.from(newShelves));
+      }
+
+      els.importDialog.close();
+      alert(`Imported ${imported} book(s)${skipped ? `, skipped ${skipped} duplicate(s)` : ""}.`);
+    });
+
+    function classifyBarcode(raw) {
+      const digits = normalizeIsbn(raw);
+      if (/^(978|979)\d{10}$/.test(digits)) return { kind: "isbn13", code: digits };
+      if (/^\d{9}[\dX]$/.test(digits)) return { kind: "isbn10", code: digits };
+      if (/^\d{12}$/.test(digits)) return { kind: "upc", code: digits };
+      return { kind: "unknown", code: digits };
+    }
+
+    function toIsbn10(isbn13) {
+      if (!/^97[89]\d{10}$/.test(isbn13)) return null;
+      const core = isbn13.slice(3, 12);
+      let sum = 0;
+      for (let i = 0; i < 9; i++) sum += (10 - i) * Number(core[i]);
+      const rem = (11 - (sum % 11)) % 11;
+      return core + (rem === 10 ? "X" : String(rem));
+    }
+
+    function applyAuthorsList(authorList) {
+      if (!Array.isArray(authorList) || !authorList.length) return;
+      const { first, last } = splitName(authorList[0]);
+      document.getElementById("authorFirst").value = first;
+      document.getElementById("authorLast").value = last;
+      document.getElementById("otherAuthors").value = authorList.slice(1).join(", ");
+    }
+
+    function applyBookData(data, overwrite = true, keepIsbnBlank = false) {
+      if (data.title && (overwrite || !document.getElementById("title").value)) {
+        document.getElementById("title").value = data.title;
+      }
+      if (Array.isArray(data.authorsList) && data.authorsList.length) {
+        if (overwrite || (!document.getElementById("authorFirst").value && !document.getElementById("authorLast").value)) {
+          applyAuthorsList(data.authorsList);
+        }
+      } else if (data.author && (overwrite || (!document.getElementById("authorFirst").value && !document.getElementById("authorLast").value))) {
+        const list = data.author.split(",").map(s => s.trim()).filter(Boolean);
+        applyAuthorsList(list);
+      }
+      if (data.publisher && (overwrite || !document.getElementById("publisher").value)) {
+        document.getElementById("publisher").value = data.publisher;
+      }
+      if (data.edition && (overwrite || !document.getElementById("edition").value)) {
+        document.getElementById("edition").value = data.edition;
+      }
+      if (data.pages && (overwrite || !document.getElementById("pages").value)) {
+        document.getElementById("pages").value = data.pages;
+      }
+      if (data.year && (overwrite || !document.getElementById("year").value)) {
+        document.getElementById("year").value = data.year;
+      }
+      if (data.printYear && (overwrite || !document.getElementById("printYear").value)) {
+        document.getElementById("printYear").value = data.printYear;
+      }
+      if (!keepIsbnBlank && data.isbn && (overwrite || !document.getElementById("isbn").value)) {
+        document.getElementById("isbn").value = data.isbn;
+      }
+      if (data.coverUrl && (overwrite || !document.getElementById("coverUrl").value)) {
+        document.getElementById("coverUrl").value = data.coverUrl;
+      }
+    }
+
+    async function lookupByIsbn(rawIsbn, opts = {}) {
+      const clean = normalizeIsbn(rawIsbn);
+      if (!clean) return false;
+      const candidates = Array.from(new Set([clean, toIsbn10(clean)].filter(Boolean)));
+      if (!opts.silentMiss) {
+        els.lookupStatus.textContent = `Looking up ${candidates.join(" / ")}...`;
+      }
+
+      if (currentUser) {
+        for (const code of candidates) {
+          try {
+            const snap = await getDoc(doc(db, "catalog", code));
+            if (snap.exists()) {
+              const d = snap.data();
+              if (d.title) {
+                applyBookData({
+                  title: d.title,
+                  authorsList: [d.author, ...(d.otherAuthors ? d.otherAuthors.split(",").map(s => s.trim()) : [])].filter(Boolean),
+                  publisher: d.publisher || "",
+                  edition: d.edition || "",
+                  pages: d.pages || "",
+                  year: d.year || "",
+                  printYear: d.printYear || "",
+                  isbn: clean,
+                  coverUrl: d.coverUrl || `https://covers.openlibrary.org/b/isbn/${code}-M.jpg`
+                }, true, Boolean(opts.keepIsbnBlank));
+                els.lookupStatus.textContent = `Filled from ShelfMark shared catalog: ${d.title}`;
+                return true;
+              }
+            }
+          } catch {}
+        }
+      }
+
+      for (const code of candidates) {
+        try {
+          const res = await fetch(`https://openlibrary.org/isbn/${code}.json`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.title) {
+              const authorsList = [];
+              if (Array.isArray(data.authors)) {
+                for (const a of data.authors.slice(0, 5)) {
+                  if (!a?.key) continue;
+                  const aRes = await fetch(`https://openlibrary.org${a.key}.json`);
+                  if (aRes.ok) {
+                    const aData = await aRes.json();
+                    if (aData.name) authorsList.push(aData.name);
+                  }
+                }
+              }
+              const yr = (data.publish_date || "").match(/\d{4}/)?.[0] || "";
+              const pub = Array.isArray(data.publishers) ? data.publishers[0] : (data.publishers || "");
+              applyBookData({
+                title: data.title,
+                authorsList,
+                publisher: pub,
+                edition: data.edition_name || "",
+                pages: data.number_of_pages || "",
+                year: yr,
+                printYear: yr,
+                isbn: clean,
+                coverUrl: `https://covers.openlibrary.org/b/isbn/${code}-M.jpg`
+              }, true, Boolean(opts.keepIsbnBlank));
+              els.lookupStatus.textContent = `Filled from Open Library: ${data.title}`;
+              return true;
+            }
+          }
+        } catch {}
+      }
+
+      for (const code of candidates) {
+        try {
+          const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(code)}`);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const info = json.items?.[0]?.volumeInfo;
+          if (info?.title) {
+            const yr = (info.publishedDate || "").match(/\d{4}/)?.[0] || "";
+            const thumb = info.imageLinks?.thumbnail?.replace("http://", "https://") || "";
+            applyBookData({
+              title: info.title,
+              authorsList: info.authors || [],
+              publisher: info.publisher || "",
+              edition: "",
+              pages: info.pageCount || "",
+              year: yr,
+              printYear: "",
+              isbn: clean,
+              coverUrl: thumb
+            }, true, Boolean(opts.keepIsbnBlank));
+            els.lookupStatus.textContent = `Filled from Google Books: ${info.title}`;
+            return true;
+          }
+        } catch {}
+      }
+
+      if (!opts.silentMiss) {
+        els.lookupStatus.textContent = `No exact ISBN match for ${clean}. Try the Title/Author search box right above.`;
+      }
+      return false;
+    }
+
+    async function handleScannedCode(rawCode) {
+      const info = classifyBarcode(rawCode);
+      if (!info.code) return;
+
+      if (info.kind === "upc") {
+        document.getElementById("upc").value = info.code;
+        els.lookupStatus.textContent = `Scanned retail UPC (${info.code})—checking EAN/ISBN fallback...`;
+        const matched = await lookupByIsbn("0" + info.code, { silentMiss: true, keepIsbnBlank: true });
+        if (!matched) {
+          els.lookupStatus.textContent = `Saved UPC ${info.code} (not an ISBN). Search Title/Author above or enter the copyright-page ISBN.`;
+        }
+        return;
+      }
+
+      document.getElementById("isbn").value = info.code;
+      await lookupByIsbn(info.code);
+    }
+
+    async function searchByTitleAuthor(queryText) {
+      const q = (queryText || "").trim();
+      if (!q) return;
+      els.lookupStatus.textContent = `Searching books for "${q}"...`;
+      els.searchResults.innerHTML = "";
+      const hits = [];
+
+      try {
+        const gbRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=4`);
+        if (gbRes.ok) {
+          const gb = await gbRes.json();
+          for (const item of gb.items || []) {
+            const info = item.volumeInfo || {};
+            if (!info.title) continue;
+            const isbn13 = info.industryIdentifiers?.find(x => x.type === "ISBN_13")?.identifier
+              || info.industryIdentifiers?.[0]?.identifier || "";
+            hits.push({
+              title: info.title,
+              authorsList: info.authors || [],
+              author: info.authors?.join(", ") || "Unknown author",
+              publisher: info.publisher || "",
+              edition: "",
+              pages: info.pageCount || "",
+              year: (info.publishedDate || "").match(/\d{4}/)?.[0] || "",
+              printYear: "",
+              isbn: normalizeIsbn(isbn13),
+              coverUrl: info.imageLinks?.thumbnail?.replace("http://", "https://") || ""
+            });
+          }
+        }
+      } catch {}
+
+      if (hits.length < 3) {
+        try {
+          const olRes = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=3`);
+          if (olRes.ok) {
+            const ol = await olRes.json();
+            for (const d of ol.docs || []) {
+              if (!d.title) continue;
+              hits.push({
+                title: d.title,
+                authorsList: d.author_name || [],
+                author: d.author_name?.join(", ") || "Unknown author",
+                publisher: d.publisher?.[0] || "",
+                edition: "",
+                pages: d.number_of_pages_median || "",
+                year: d.first_publish_year ? String(d.first_publish_year) : "",
+                printYear: "",
+                isbn: normalizeIsbn(d.isbn?.[0] || ""),
+                coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : ""
+              });
+            }
+          }
+        } catch {}
+      }
+
+      if (!hits.length) {
+        els.lookupStatus.textContent = `No books found for "${q}".`;
+        return;
+      }
+
+      els.lookupStatus.textContent = "Tap a match below to fill the form:";
+      els.searchResults.innerHTML = hits.slice(0, 5).map((h, i) => `
+        <div class="result-item">
+          <div>
+            <strong>${escapeHtml(h.title)}</strong><br/>
+            <span class="meta">${escapeHtml(h.author)}${h.publisher ? ` · ${escapeHtml(h.publisher)}` : ""}${h.year ? ` · ${h.year}` : ""}${h.pages ? ` · ${h.pages} pp.` : ""}</span>
+          </div>
+          <button type="button" class="primary" data-pick="${i}">Use</button>
+        </div>
+      `).join("");
+
+      els.searchResults.querySelectorAll("[data-pick]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const chosen = hits[Number(btn.dataset.pick)];
+          if (!chosen) return;
+          applyBookData(chosen, true, false);
+          els.searchResults.innerHTML = "";
+          els.lookupStatus.textContent = `Selected: ${chosen.title}`;
+        });
+      });
+    }
+
+    async function stopScanner() {
+      scanLoopActive = false;
+      if (nativeStream) {
+        nativeStream.getTracks().forEach(t => t.stop());
+        nativeStream = null;
+      }
+      els.videoWrap.style.display = "none";
+      if (html5QrCode) {
+        try { await html5QrCode.stop(); await html5QrCode.clear(); } catch {}
+        html5QrCode = null;
+      }
+      els.toggleScannerBtn.style.display = "inline-block";
+      els.stopScannerBtn.style.display = "none";
+    }
+
+    els.toggleScannerBtn.addEventListener("click", async () => {
+      await stopScanner();
+      els.toggleScannerBtn.style.display = "none";
+      els.stopScannerBtn.style.display = "inline-block";
+      els.lookupStatus.textContent = "Starting rear camera...";
+
+      if ("BarcodeDetector" in window) {
+        try {
+          const detector = new window.BarcodeDetector({
+            formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"]
+          });
+          nativeStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false
+          });
+          els.nativeVideo.srcObject = nativeStream;
+          await els.nativeVideo.play();
+          els.videoWrap.style.display = "block";
+          els.lookupStatus.textContent = "Hold the ISBN or UPC barcode steady in front of the camera...";
+          scanLoopActive = true;
+
+          const tick = async () => {
+            if (!scanLoopActive) return;
+            try {
+              const codes = await detector.detect(els.nativeVideo);
+              if (codes.length) {
+                const cleaned = normalizeIsbn(codes[0].rawValue);
+                if (cleaned.length >= 10) {
+                  await stopScanner();
+                  await handleScannedCode(cleaned);
+                  return;
+                }
+              }
+            } catch {}
+            if (scanLoopActive) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+          return;
+        } catch {
+          await stopScanner();
+          els.toggleScannerBtn.style.display = "none";
+          els.stopScannerBtn.style.display = "inline-block";
+        }
+      }
+
+      if (!window.Html5Qrcode) {
+        els.lookupStatus.textContent = "Camera barcode scanner unavailable here; enter ISBN or use Cover Photo.";
+        await stopScanner();
+        return;
+      }
+
+      try {
+        html5QrCode = new Html5Qrcode("reader", {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.CODE_128
+          ]
+        });
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 12, qrbox: { width: 260, height: 130 } },
+          async decodedText => {
+            const cleaned = normalizeIsbn(decodedText);
+            if (!cleaned) return;
+            await stopScanner();
+            await handleScannedCode(cleaned);
+          }
+        );
+        els.lookupStatus.textContent = "Hold the barcode inside the frame...";
+      } catch (err) {
+        els.lookupStatus.textContent = `Camera blocked or unavailable (${err?.name || "permission error"}). Make sure you opened the https:// GitHub Pages link and allowed camera access.`;
+        await stopScanner();
+      }
+    });
+
+    els.stopScannerBtn.addEventListener("click", stopScanner);
+
+    document.getElementById("scanCoverBtn").addEventListener("click", () => {
+      els.coverFileInput.value = "";
+      els.coverFileInput.click();
+    });
+
+    function downscaleImageForOcr(file, maxDim = 1200) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(
+            blob => (blob ? resolve(blob) : reject(new Error("Canvas export failed"))),
+            "image/jpeg",
+            0.85
+          );
+        };
+        img.onerror = err => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    els.coverFileInput.addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!window.Tesseract) {
+        els.lookupStatus.textContent = "OCR engine failed to load; type Title/Author above.";
+        return;
+      }
+
+      try {
+        els.lookupStatus.textContent = "Preparing cover image...";
+        const resizedBlob = await downscaleImageForOcr(file, 1200);
+        const worker = await Tesseract.createWorker("eng", 1, {
+          logger: m => {
+            if (m.status === "recognizing text") {
+              els.lookupStatus.textContent = `Reading cover text (${Math.round(m.progress * 100)}%)...`;
+            } else if (m.status) {
+              els.lookupStatus.textContent = `OCR: ${m.status}...`;
+            }
+          }
+        });
+        const { data } = await worker.recognize(resizedBlob);
+        await worker.terminate();
+
+        const rawText = data.text || "";
+        const isbnMatch = rawText.match(/(?:97[89][-\s]?)?\d[-\s]?\d{1,5}[-\s]?\d{1,7}[-\s]?[\dX]/i)?.[0];
+        if (isbnMatch && normalizeIsbn(isbnMatch).length >= 10) {
+          await handleScannedCode(isbnMatch);
+          return;
+        }
+        const stopWords = new Set(["new", "york", "times", "bestseller", "bestselling", "novel", "edition", "introduction", "foreword", "translated", "university", "press", "the", "and", "for", "with", "from"]);
+        const words = rawText
+          .replace(/[^a-zA-Z0-9\s'-]/g, " ")
+          .split(/\s+/)
+          .filter(w => w.length > 2 && !stopWords.has(w.toLowerCase()))
+          .slice(0, 6)
+          .join(" ");
+        if (!words) {
+          els.lookupStatus.textContent = "No readable title text found—try tighter framing or type Title/Author above.";
+          return;
+        }
+        document.getElementById("quickQuery").value = words;
+        await searchByTitleAuthor(words);
+      } catch (err) {
+        els.lookupStatus.textContent = `Cover scan error (${err?.message || "unknown"})—type Title/Author above.`;
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    document.getElementById("quickSearchBtn").addEventListener("click", () => {
+      searchByTitleAuthor(document.getElementById("quickQuery").value);
+    });
+    document.getElementById("lookupIsbnBtn").addEventListener("click", () => {
+      lookupByIsbn(document.getElementById("isbn").value);
+    });
+    document.getElementById("isbn").addEventListener("input", e => {
+      clearTimeout(lookupTimer);
+      const cleaned = normalizeIsbn(e.target.value);
+      if (cleaned.length === 10 || cleaned.length === 13) {
+        lookupTimer = setTimeout(() => lookupByIsbn(cleaned), 350);
+      }
+    });
+
+    // Sidebar Navigation
+    document.getElementById("statusNav").addEventListener("click", e => {
+      const btn = e.target.closest("[data-status-nav]");
+      if (!btn) return;
+      activeStatusFilter = btn.dataset.statusNav;
       render();
-    }
-
-    function setHistoryMetric(m) {
-      state.historyMetric = m;
-      saveState();
+    });
+    els.shelvesNav.addEventListener("click", e => {
+      const btn = e.target.closest("[data-shelf-nav]");
+      if (!btn) return;
+      activeShelfFilter = btn.dataset.shelfNav;
       render();
+    });
+
+    // Shelf Manager
+    const openShelvesModal = () => {
+      renderShelfManager();
+      els.shelvesDialog.showModal();
+    };
+    document.getElementById("manageShelvesBtn").addEventListener("click", openShelvesModal);
+    document.getElementById("quickManageShelvesBtn").addEventListener("click", openShelvesModal);
+    document.getElementById("openShelvesFromBookBtn").addEventListener("click", openShelvesModal);
+    document.getElementById("closeShelvesBtn").addEventListener("click", () => els.shelvesDialog.close());
+
+    document.getElementById("addShelfForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const input = document.getElementById("newShelfInput");
+      const name = input.value.trim();
+      if (!name) return;
+      await persistShelves([...shelves, name]);
+      if (els.dialog.open) els.shelfSelect.value = name;
+      input.value = "";
+    });
+
+    els.shelfList.addEventListener("click", async e => {
+      const sortedShelves = [...shelves].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      const renameIdx = e.target.dataset.renameShelf;
+      const deleteIdx = e.target.dataset.deleteShelf;
+      if (renameIdx !== undefined) {
+        const idx = Number(renameIdx);
+        const oldName = sortedShelves[idx];
+        const nextName = prompt("Rename shelf:", oldName)?.trim();
+        if (!nextName || nextName === oldName) return;
+        const nextShelves = sortedShelves.map((s, i) => (i === idx ? nextName : s));
+        await persistShelves(nextShelves);
+        const affected = books.filter(b => b.shelf === oldName);
+        for (const b of affected) {
+          await upsertBook({ ...b, shelf: nextName });
+        }
+        if (activeShelfFilter === oldName) activeShelfFilter = nextName;
+        if (els.shelfSelect.value === oldName) els.shelfSelect.value = nextName;
+        render();
+      } else if (deleteIdx !== undefined) {
+        const idx = Number(deleteIdx);
+        const target = sortedShelves[idx];
+        if (!confirm(`Remove "${target}" from preset shelves? Books on it will remain intact.`)) return;
+        await persistShelves(sortedShelves.filter((_, i) => i !== idx));
+        if (activeShelfFilter === target) activeShelfFilter = "all";
+        render();
+      }
+    });
+
+    // Quick Add Value Modal
+    document.getElementById("cancelValueBtn").addEventListener("click", () => els.valueDialog.close());
+    els.valueForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      const id = document.getElementById("valueBookId").value;
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      const rawVal = document.getElementById("quickValue").value;
+      const updated = { ...b, value: rawVal === "" ? null : Number(rawVal) };
+      delete updated.valLow;
+      delete updated.valHigh;
+      await upsertBook(updated);
+      els.valueDialog.close();
+    });
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
-    function setHistoryMember(id) {
-      state.historyMemberId = id;
-      saveState();
-      render();
+    function openEditModal(b) {
+      if (!b) return;
+      const { first, last } = getAuthorParts(b);
+      const currentVal = getBookValue(b);
+      document.getElementById("dialogTitle").textContent = "Edit Book";
+      document.getElementById("bookId").value = b.id;
+      document.getElementById("coverUrl").value = b.coverUrl || "";
+      document.getElementById("title").value = b.title || "";
+      document.getElementById("authorFirst").value = first;
+      document.getElementById("authorLast").value = last;
+      document.getElementById("otherAuthors").value = b.otherAuthors || "";
+      document.getElementById("editor").value = b.editor || "";
+      document.getElementById("publisher").value = b.publisher || "";
+      document.getElementById("edition").value = b.edition || "";
+      document.getElementById("pages").value = b.pages || "";
+      document.getElementById("year").value = b.year || "";
+      document.getElementById("printYear").value = b.printYear || "";
+      document.getElementById("isbn").value = b.isbn || "";
+      document.getElementById("upc").value = b.upc || "";
+      document.getElementById("format").value = b.format || "Hardcover";
+      populateShelfSelects(b.shelf || "");
+      document.getElementById("condition").value = b.condition || "Very Good";
+      document.getElementById("jacket").value = b.jacket || "Intact / Fine";
+      document.getElementById("rating").value = String(b.rating || 0);
+      document.getElementById("value").value = currentVal ?? "";
+      document.getElementById("isRead").checked = Boolean(b.isRead);
+      document.getElementById("notes").value = b.notes || "";
+      els.searchResults.innerHTML = "";
+
+      const idx = currentFilteredBooks.findIndex(x => x.id === b.id);
+      const hasMultiple = idx >= 0 && currentFilteredBooks.length > 1;
+      document.getElementById("editNavBtns").style.display = hasMultiple ? "flex" : "none";
+      document.getElementById("prevBookBtn").disabled = idx <= 0;
+      document.getElementById("nextBookBtn").disabled = idx === -1 || idx >= currentFilteredBooks.length - 1;
+      document.getElementById("saveAndNextBtn").style.display =
+        hasMultiple && idx < currentFilteredBooks.length - 1 ? "inline-block" : "none";
+
+      els.lookupStatus.textContent = idx >= 0
+        ? `Editing book ${idx + 1} of ${currentFilteredBooks.length}`
+        : "Edit any field or search to update metadata.";
+
+      if (!els.dialog.open) els.dialog.showModal();
     }
 
-    function selectChartBucket(idx) {
-      state.selectedBucketIdx = idx;
-      render();
+    async function saveCurrentBookFromForm() {
+      const id = document.getElementById("bookId").value || crypto.randomUUID();
+      const chosenShelf = els.shelfSelect.value.trim();
+      const authorFirst = document.getElementById("authorFirst").value.trim();
+      const authorLast = document.getElementById("authorLast").value.trim();
+      const otherAuthors = document.getElementById("otherAuthors").value.trim();
+      const editor = document.getElementById("editor").value.trim();
+      const combinedAuthor = [authorFirst, authorLast].filter(Boolean).join(" ").trim();
+      const rawVal = document.getElementById("value").value;
+
+      if (chosenShelf && !shelves.includes(chosenShelf)) {
+        await persistShelves([...shelves, chosenShelf]);
+      }
+      const entry = {
+        id,
+        title: document.getElementById("title").value.trim(),
+        authorFirst,
+        authorLast,
+        otherAuthors,
+        editor,
+        author: combinedAuthor,
+        publisher: document.getElementById("publisher").value.trim(),
+        edition: document.getElementById("edition").value.trim(),
+        pages: document.getElementById("pages").value === "" ? null : Number(document.getElementById("pages").value),
+        year: Number(document.getElementById("year").value) || null,
+        printYear: Number(document.getElementById("printYear").value) || null,
+        isbn: normalizeIsbn(document.getElementById("isbn").value),
+        upc: normalizeIsbn(document.getElementById("upc").value),
+        format: document.getElementById("format").value,
+        coverUrl: document.getElementById("coverUrl").value.trim(),
+        shelf: chosenShelf,
+        condition: document.getElementById("condition").value,
+        jacket: document.getElementById("jacket").value,
+        rating: Number(document.getElementById("rating").value) || 0,
+        value: rawVal === "" ? null : Number(rawVal),
+        isRead: document.getElementById("isRead").checked,
+        notes: document.getElementById("notes").value.trim()
+      };
+      await upsertBook(entry);
+      return id;
     }
 
-    function renderHeader() {
-      const active = getMember(state.activeMemberId);
-      const av = document.getElementById('activeAvatar');
-      av.textContent = active.name.charAt(0).toUpperCase();
-      av.style.background = active.color;
-      document.getElementById('activeName').textContent = active.name;
-      document.getElementById('leadSwitch').classList.toggle('active', state.leadMode);
-      document.getElementById('activePoints').textContent = `${getMemberPoints(active.id, 'all')} pts`;
+    function getJumpKey(b, sortMode) {
+      if (sortMode.startsWith("author")) {
+        const { last, first } = getAuthorParts(b);
+        const ch = (last || first || b.editor || b.title || "").trim().charAt(0).toUpperCase();
+        return /[A-Z]/.test(ch) ? ch : "#";
+      }
+      if (sortMode.startsWith("title")) {
+        const ch = (b.title || "").trim().charAt(0).toUpperCase();
+        return /[A-Z]/.test(ch) ? ch : "#";
+      }
+      if (sortMode.startsWith("publisher")) {
+        const ch = (b.publisher || "").trim().charAt(0).toUpperCase();
+        return /[A-Z]/.test(ch) ? ch : "#";
+      }
+      if (sortMode.startsWith("print_year")) {
+        const yr = Number(b.printYear || b.year);
+        if (!Number.isFinite(yr) || yr <= 0) return "N/A";
+        return `${Math.floor(yr / 10) * 10}s`;
+      }
+      if (sortMode.startsWith("year")) {
+        const yr = Number(b.year);
+        if (!Number.isFinite(yr) || yr <= 0) return "N/A";
+        return `${Math.floor(yr / 10) * 10}s`;
+      }
+      return "";
     }
 
-    function switchTab(tab) {
-      state.activeTab = tab;
-      saveState();
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.getElementById('fab').style.display = tab === 'tasks' ? 'flex' : 'none';
-      render();
-    }
+    function renderJumpRail(list, sortMode) {
+      const isAlpha = sortMode.startsWith("author") || sortMode.startsWith("title") || sortMode.startsWith("publisher");
+      const isYear = sortMode.startsWith("year") || sortMode.startsWith("print_year");
+      if (!isAlpha && !isYear) {
+        els.jumpRail.style.display = "none";
+        els.jumpRail.innerHTML = "";
+        return;
+      }
 
-    function toggleLeadMode() {
-      state.leadMode = !state.leadMode;
-      saveState();
-      renderHeader();
-      render();
-      showToast(state.leadMode ? 'Household Lead Mode ON' : 'Household Lead Mode OFF');
-    }
+      const firstCardByKey = new Map();
+      for (const b of list) {
+        const k = getJumpKey(b, sortMode);
+        if (k && !firstCardByKey.has(k)) firstCardByKey.set(k, b.id);
+      }
 
-    function setDivision(div) {
-      state.activeDivision = div;
-      render();
-    }
+      let keys = [];
+      if (isAlpha) {
+        keys = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        if (firstCardByKey.has("#")) keys.push("#");
+      } else {
+        const isDesc = sortMode.endsWith("_desc");
+        keys = Array.from(firstCardByKey.keys()).sort((a, b) => {
+          if (a === "N/A") return 1;
+          if (b === "N/A") return -1;
+          const na = parseInt(a, 10);
+          const nb = parseInt(b, 10);
+          return isDesc ? nb - na : na - nb;
+        });
+      }
 
-    function toggleArchiveView() {
-      state.showCompletedOneTime = !state.showCompletedOneTime;
-      saveState();
-      render();
+      els.jumpRail.style.display = keys.length ? "flex" : "none";
+      els.jumpRail.innerHTML = keys.map(k => {
+        const targetId = firstCardByKey.get(k);
+        return `<button type="button" data-jump-id="${targetId || ""}" ${targetId ? "" : "disabled"} title="Jump to ${k}">${k}</button>`;
+      }).join("");
     }
 
     function render() {
-      renderHeader();
-      const main = document.getElementById('mainContent');
-      if (state.activeTab === 'tasks') renderTasks(main);
-      else if (state.activeTab === 'leaderboard') renderLeaderboard(main);
-      else renderActivity(main);
-    }
+      renderSidebarShelves();
 
-    function renderTasks(container) {
-      const divisions = ['All', 'General', 'One-Time', 'Vehicles', 'Home & Living', 'Finance & Bills', 'Pets', 'Work & Admin', 'Health & Personal'];
-      const chipsHtml = divisions.map(d =>
-        `<button class="chip ${state.activeDivision === d ? 'active' : ''}" onclick="setDivision('${d}')">${d}</button>`
-      ).join('');
+      const q = els.search.value.trim().toLowerCase();
+      const sort1 = els.sortBy.value;
+      const sort2 = els.sortBy2.value;
+      const cf = els.conditionFilter.value;
+      const total = books.length;
+      const readCount = books.filter(b => b.isRead).length;
+      const totalValue = books.reduce((sum, b) => sum + (getBookValue(b) || 0), 0);
 
-      const completedCount = state.tasks.filter(t => t.mode === 'one_time' && t.completed).length;
-
-      const filtered = state.tasks.filter(t => {
-        if (t.mode === 'one_time' && t.completed && !state.showCompletedOneTime) return false;
-        if (state.activeDivision === 'All') return true;
-        if (state.activeDivision === 'General') return !t.assignee;
-        if (state.activeDivision === 'One-Time') return t.mode === 'one_time';
-        return t.division === state.activeDivision;
-      });
-
-      const groups = {};
-      filtered.forEach(t => {
-        const key = `${t.division} · ${t.subcat || 'General'}`;
-        if (!groups[key]) groups[key] = [];
-        groups[key].push(t);
-      });
-
-      let listHtml = '';
-      Object.keys(groups).forEach(key => {
-        listHtml += `<div class="subcat-title">${key}</div>`;
-        groups[key].forEach(t => {
-          const st = getTaskStatus(t);
-          const assignee = getMember(t.assignee);
-          const modeLabel = t.mode === 'calendar'
-            ? `Day ${t.dayOfMonth}`
-            : t.mode === 'interval'
-              ? `Every ${t.everyNum} ${t.everyUnit}`
-              : t.mode === 'one_time'
-                ? 'One-Time'
-                : 'Log Only';
-          const dateLabel = t.mode === 'one_time'
-            ? (t.completed ? `Done ${formatShortDate(t.completedAt)}` : `Due: ${formatShortDate(t.dueDate)}`)
-            : t.mode === 'log_only'
-              ? (t.dueDate ? `Do by: ${formatShortDate(t.dueDate)}` : 'No do-by date')
-              : `Last: ${formatShortDate(t.lastDone)}`;
-
-          listHtml += `
-            <div class="task-card ${t.completed ? 'done-card' : ''}" onclick="openTaskDrawer('${t.id}')">
-              <div class="task-top">
-                <div>
-                  <div class="task-title">${t.title}</div>
-                  <div class="task-meta">
-                    <span class="mode-pill mode-${t.mode}">${modeLabel}</span>
-                    <span>${dateLabel}</span>
-                    <span class="owner-pill ${assignee.isGeneral ? 'general' : ''}">${assignee.isGeneral ? 'General · Up for grabs' : assignee.name}</span>
-                  </div>
-                </div>
-                <span class="status-pill ${st.cls}">${st.label}</span>
-              </div>
-              ${t.mode !== 'log_only' && !t.completed ? `
-                <div class="health-bar-bg">
-                  <div class="health-bar-fill" style="width:${st.pct}%;background:${st.color};"></div>
-                </div>
-              ` : ''}
-              ${t.notes ? `<div class="task-note-preview">📝 ${t.notes}</div>` : ''}
-              <div class="task-actions" onclick="event.stopPropagation()">
-                ${t.completed
-                  ? `<button class="btn btn-secondary" style="flex:1;" onclick="reopenOneTimeTask('${t.id}')">Reopen Task</button>`
-                  : `<button class="btn btn-primary" onclick="logTaskDone('${t.id}')">Log Done (+${st.points})</button>`
-                }
-                ${state.leadMode && !t.completed ? `<button class="btn btn-nudge" onclick="sendGentleNudge('${t.id}')">Gentle Nudge</button>` : ''}
-              </div>
-            </div>
-          `;
-        });
-      });
-
-      const archiveBtn = completedCount > 0
-        ? `<button class="btn archive-toggle" onclick="toggleArchiveView()">${state.showCompletedOneTime ? 'Hide' : 'Show'} Completed One-Time Tasks (${completedCount})</button>`
-        : '';
-
-      container.innerHTML = `<div class="chips-row">${chipsHtml}</div>${listHtml || '<p style="text-align:center;color:var(--text-muted);margin-top:32px;">No tasks here yet. Tap + to add one!</p>'}${archiveBtn}`;
-    }
-
-    function renderLeaderboard(container) {
-      const p = state.leaderboardPeriod;
-      const ranked = state.members
-        .map(m => ({ ...m, pts: getMemberPoints(m.id, p), early: getMemberEarlyCount(m.id, p) }))
-        .sort((a, b) => b.pts - a.pts);
-
-      const first = ranked[0];
-      const second = ranked[1];
-      const third = ranked[2];
-
-      const podiumHtml = `
-        <div class="podium">
-          ${second ? `<div class="podium-spot rank-2">
-            <div class="podium-avatar" style="background:${second.color}">${second.name[0]}</div>
-            <div class="podium-name">${second.name}</div>
-            <div class="podium-pts">${second.pts} pts</div>
-            <div class="podium-block">2</div>
-          </div>` : ''}
-          ${first ? `<div class="podium-spot rank-1">
-            <div class="podium-avatar" style="background:${first.color}">${first.name[0]}</div>
-            <div class="podium-name">${first.name}</div>
-            <div class="podium-pts">${first.pts} pts</div>
-            <div class="podium-block">1</div>
-          </div>` : ''}
-          ${third ? `<div class="podium-spot rank-3">
-            <div class="podium-avatar" style="background:${third.color}">${third.name[0]}</div>
-            <div class="podium-name">${third.name}</div>
-            <div class="podium-pts">${third.pts} pts</div>
-            <div class="podium-block">3</div>
-          </div>` : ''}
-        </div>
+      els.stats.innerHTML = `
+        <div class="stat"><div class="label">Books Cataloged</div><div class="value">${total}</div></div>
+        <div class="stat"><div class="label">Read</div><div class="value">${readCount} / ${total}</div></div>
+        <div class="stat"><div class="label">Est. Library Value</div><div class="value">$${Math.round(totalValue).toLocaleString()}</div></div>
       `;
 
-      const rowsHtml = ranked.map((m, idx) => `
-        <div class="rank-row">
-          <div class="rank-num">#${idx + 1}</div>
-          <div class="avatar-dot" style="background:${m.color};width:32px;height:32px;font-size:0.85rem;">${m.name[0]}</div>
-          <div class="rank-info">
-            <div class="rank-name">${m.name}</div>
-            <div class="rank-sub">${m.early} Early Bird bonus${m.early === 1 ? '' : 'es'}</div>
-          </div>
-          <div style="font-weight:700;color:var(--sage);">${m.pts} pts</div>
-        </div>
-      `).join('');
+      const filtered = books.filter(b => {
+        if (activeShelfFilter === "__unassigned__" && (b.shelf || "").trim() !== "") return false;
+        if (activeShelfFilter !== "all" && activeShelfFilter !== "__unassigned__" && b.shelf !== activeShelfFilter) return false;
+        if (activeStatusFilter === "read" && !b.isRead) return false;
+        if (activeStatusFilter === "unread" && b.isRead) return false;
+        if (cf !== "all" && b.condition !== cf) return false;
+        if (!q) return true;
+        const { first, last } = getAuthorParts(b);
+        return [
+          b.title, b.author, first, last, `${first} ${last}`, `${last}, ${first}`,
+          b.otherAuthors, b.editor, b.publisher, b.edition, b.isbn, b.upc, b.shelf, b.notes,
+          b.year ? String(b.year) : "", b.printYear ? String(b.printYear) : ""
+        ].some(v => (v || "").toLowerCase().includes(q));
+      });
 
-      container.innerHTML = `
-        <div class="period-tabs">
-          <button class="period-tab ${p === 'week' ? 'active' : ''}" onclick="setPeriod('week')">This Week</button>
-          <button class="period-tab ${p === 'month' ? 'active' : ''}" onclick="setPeriod('month')">This Month</button>
-          <button class="period-tab ${p === 'all' ? 'active' : ''}" onclick="setPeriod('all')">All-Time</button>
-        </div>
-        ${renderHistoryChart()}
-        <div class="goal-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div class="goal-label">Family Goal / Reward</div>
-            ${state.leadMode ? `<button class="btn btn-secondary" style="padding:4px 8px;font-size:0.72rem;" onclick="editGoal()">Edit</button>` : ''}
-          </div>
-          <p class="goal-text">${state.familyGoal}</p>
-        </div>
-        ${podiumHtml}
-        ${rowsHtml}
-        <button class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="openMemberSwitcher()">+ Add / Switch Family Member</button>
-      `;
-    }
+      filtered.sort((a, b) => {
+        const primary = compareByMode(a, b, sort1);
+        if (primary !== 0) return primary;
+        const secondary = compareByMode(a, b, sort2);
+        if (secondary !== 0) return secondary;
+        return (a.title || "").localeCompare(b.title || "");
+      });
 
-    function setPeriod(period) {
-      state.leaderboardPeriod = period;
-      saveState();
-      render();
-    }
+      currentFilteredBooks = filtered;
 
-    function editGoal() {
-      const next = prompt('Update Family Goal / Reward:', state.familyGoal);
-      if (next && next.trim()) {
-        state.familyGoal = next.trim();
-        saveState();
-        render();
-        showToast('Family goal updated!');
+      const editionKey = b => {
+        const { last } = getAuthorParts(b);
+        return `${(b.title || "").trim().toLowerCase()}||${last.toLowerCase()}`;
+      };
+      const copyCounts = new Map();
+      for (const b of books) {
+        const k = editionKey(b);
+        copyCounts.set(k, (copyCounts.get(k) || 0) + 1);
       }
-    }
 
-    function renderActivity(container) {
-      const sorted = [...state.logs].sort((a, b) => b.timestamp - a.timestamp);
-      const html = sorted.map(l => {
-        const m = getMember(l.memberId);
-        const dt = new Date(l.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      els.grid.innerHTML = filtered.map(b => {
+        const numericVal = getBookValue(b);
+        const hasVal = numericVal !== null;
+        const valText = hasVal ? `$${numericVal}` : "No value yet";
+        const primaryAuthor = formatPrimaryAuthor(b);
+        const term = encodeURIComponent(b.isbn || b.upc || `${b.title} ${primaryAuthor}`);
+        const ebayUrl = `https://www.ebay.com/sch/i.html?_nkw=${term}&LH_Sold=1&LH_Complete=1`;
+        const abeUrl = `https://www.abebooks.com/servlet/SearchResults?kn=${term}`;
+        const amzUrl = `https://www.amazon.com/s?k=${term}&i=stripbooks`;
+        const grUrl = `https://www.goodreads.com/search?q=${term}`;
+        const coverSrc = resolveCoverUrl(b);
+        const fallbackText = escapeHtml((b.title || "Book").slice(0, 28));
+        const coverHtml = coverSrc
+          ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title)} cover" loading="lazy" onerror="this.parentElement.innerHTML='<div class=&quot;cover-fallback&quot;>${fallbackText}</div>'" />`
+          : `<div class="cover-fallback">${fallbackText}</div>`;
+        const yearMeta = formatYearMeta(b);
+        const pubLine = [
+          b.edition ? escapeHtml(b.edition) : "",
+          b.publisher ? escapeHtml(b.publisher) : "",
+          b.pages ? `${b.pages} pp.` : ""
+        ].filter(Boolean).join(" · ");
+        const editionCount = copyCounts.get(editionKey(b)) || 0;
+
         return `
-          <div class="activity-item">
-            <div class="avatar-dot" style="background:${m.color};width:30px;height:30px;font-size:0.8rem;">${m.name[0]}</div>
-            <div class="activity-body">
-              <p class="activity-title"><strong>${m.name}</strong> completed <strong>${l.taskTitle}</strong> <span style="color:var(--sage);font-weight:700;">+${l.points}</span></p>
-              <div class="activity-time">${dt}</div>
-              ${l.note ? `<div class="activity-note">${l.note}</div>` : ''}
+          <article class="card" id="book-${b.id}">
+            <div class="card-top">
+              <div class="cover-wrap">${coverHtml}</div>
+              <div class="card-head">
+                <h3 class="title">${escapeHtml(b.title)}</h3>
+                <div class="meta">
+                  ${primaryAuthor ? escapeHtml(primaryAuthor) : "Unknown author"}${b.otherAuthors ? `, ${escapeHtml(b.otherAuthors)}` : ""}${yearMeta ? ` · ${escapeHtml(yearMeta)}` : ""}
+                </div>
+                ${b.editor ? `<div class="meta">Ed. ${escapeHtml(b.editor)}</div>` : ""}
+                ${pubLine ? `<div class="meta">${pubLine}</div>` : ""}
+                <div class="stars" style="margin-top:0.25rem;">${"★".repeat(Number(b.rating) || 0)}${"☆".repeat(5 - (Number(b.rating) || 0))}</div>
+              </div>
             </div>
-          </div>
+            <div class="badges">
+              <span class="badge">${escapeHtml(b.format || "Book")}</span>
+              <span class="badge">${escapeHtml(b.condition || "Ungraded")}</span>
+              ${editionCount > 1 ? `<span class="badge multi">Multiple Editions (×${editionCount})</span>` : ""}
+              ${b.shelf ? `<span class="badge">${escapeHtml(b.shelf)}</span>` : ""}
+              <span class="badge">${b.isRead ? "Read" : "Unread"}</span>
+              <span class="badge">${valText}</span>
+            </div>
+            ${b.notes ? `<div class="meta">${escapeHtml(b.notes)}</div>` : ""}
+            <div class="comps">
+              <a href="${ebayUrl}" target="_blank" rel="noopener">eBay Sold</a>
+              <a href="${abeUrl}" target="_blank" rel="noopener">AbeBooks</a>
+              <a href="${amzUrl}" target="_blank" rel="noopener">Amazon</a>
+              <a href="${grUrl}" target="_blank" rel="noopener">Goodreads</a>
+              <button type="button" class="link-btn" data-add-value="${b.id}">${hasVal ? "Edit Value" : "Add Value"}</button>
+            </div>
+            <div class="card-actions">
+              <button data-edit="${b.id}">Edit</button>
+              <button data-copy="${b.id}" title="Log another edition or copy">+ Copy</button>
+              <button class="danger" data-delete="${b.id}">Delete</button>
+            </div>
+          </article>
         `;
-      }).join('');
+      }).join("") || (
+        books.length === 0
+          ? `<p class="meta">Your library is empty. Tap <strong>+ Add / Scan Book</strong> or <strong>Import Excel / CSV</strong> to get started.</p>`
+          : `<p class="meta">No matching books.</p>`
+      );
 
-      container.innerHTML = (html || '<p style="text-align:center;color:var(--text-muted);">No activity yet.</p>') +
-        `<button class="reset-link" onclick="resetDemoData()">Reset Demo Data</button>`;
+      renderJumpRail(filtered, sort1);
     }
 
-    function logTaskDone(taskId, customNote = '') {
-      const task = state.tasks.find(t => t.id === taskId);
-      if (!task) return;
-      const st = getTaskStatus(task);
-      const active = state.members.find(m => m.id === state.activeMemberId) || state.members[0];
-      const todayIso = new Date().toISOString().split('T')[0];
+    els.jumpRail.addEventListener("click", e => {
+      const targetId = e.target.dataset.jumpId;
+      if (!targetId) return;
+      const card = document.getElementById(`book-${targetId}`);
+      if (!card) return;
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.style.outline = "2px solid var(--orange)";
+      setTimeout(() => { card.style.outline = ""; }, 900);
+    });
 
-      task.lastDone = todayIso;
-      if (task.mode === 'one_time') {
-        task.completed = true;
-        task.completedAt = todayIso;
+    els.grid.addEventListener("click", async e => {
+      const valId = e.target.dataset.addValue;
+      const editId = e.target.dataset.edit;
+      const copyId = e.target.dataset.copy;
+      const delId = e.target.dataset.delete;
+
+      if (valId) {
+        const b = books.find(x => x.id === valId);
+        if (!b) return;
+        const currentVal = getBookValue(b);
+        document.getElementById("valueBookId").value = b.id;
+        document.getElementById("valueBookTitle").textContent = b.title || "";
+        document.getElementById("quickValue").value = currentVal ?? "";
+        els.valueDialog.showModal();
+      } else if (editId) {
+        openEditModal(books.find(x => x.id === editId));
+      } else if (copyId) {
+        const b = books.find(x => x.id === copyId);
+        if (!b) return;
+        const { first, last } = getAuthorParts(b);
+        els.form.reset();
+        document.getElementById("bookId").value = "";
+        document.getElementById("dialogTitle").textContent = "Add Another Edition / Copy";
+        document.getElementById("title").value = b.title || "";
+        document.getElementById("authorFirst").value = first;
+        document.getElementById("authorLast").value = last;
+        document.getElementById("otherAuthors").value = b.otherAuthors || "";
+        document.getElementById("editor").value = b.editor || "";
+        document.getElementById("publisher").value = b.publisher || "";
+        document.getElementById("edition").value = "";
+        document.getElementById("pages").value = b.pages || "";
+        document.getElementById("year").value = b.year || "";
+        document.getElementById("printYear").value = "";
+        document.getElementById("isbn").value = b.isbn || "";
+        document.getElementById("coverUrl").value = b.coverUrl || "";
+        document.getElementById("format").value = b.format || "Hardcover";
+        populateShelfSelects(b.shelf || "");
+        document.getElementById("isRead").checked = Boolean(b.isRead);
+        document.getElementById("editNavBtns").style.display = "none";
+        document.getElementById("saveAndNextBtn").style.display = "none";
+        els.searchResults.innerHTML = "";
+        els.lookupStatus.textContent = `Copied core details from "${b.title}". Update edition, print year, condition, jacket, and value.`;
+        els.dialog.showModal();
+      } else if (delId) {
+        if (!confirm("Remove this book from ShelfMark?")) return;
+        await removeBook(delId);
       }
-      if (customNote.trim()) task.notes = customNote.trim();
+    });
 
-      state.logs.push({
-        id: 'l' + Date.now(),
-        taskId: task.id,
-        taskTitle: task.title,
-        memberId: active.id,
-        points: st.points,
-        isEarly: st.cls === 'status-fresh',
-        timestamp: Date.now(),
-        note: customNote.trim()
-      });
+    document.getElementById("addBtn").addEventListener("click", () => {
+      els.form.reset();
+      document.getElementById("bookId").value = "";
+      document.getElementById("coverUrl").value = "";
+      document.getElementById("editNavBtns").style.display = "none";
+      document.getElementById("saveAndNextBtn").style.display = "none";
+      populateShelfSelects(activeShelfFilter !== "all" && activeShelfFilter !== "__unassigned__" ? activeShelfFilter : "");
+      els.searchResults.innerHTML = "";
+      document.getElementById("dialogTitle").textContent = "Add / Scan Book";
+      els.lookupStatus.textContent = "Scan a barcode, snap a cover, enter an ISBN, or search Title/Author.";
+      els.dialog.showModal();
+    });
 
-      saveState();
-      render();
-      showToast(`Nice! +${st.points} pts credited to ${active.name}`);
-    }
+    document.getElementById("prevBookBtn").addEventListener("click", () => {
+      const id = document.getElementById("bookId").value;
+      const idx = currentFilteredBooks.findIndex(x => x.id === id);
+      if (idx > 0) openEditModal(currentFilteredBooks[idx - 1]);
+    });
 
-    function reopenOneTimeTask(taskId) {
-      const task = state.tasks.find(t => t.id === taskId);
-      if (!task) return;
-      task.completed = false;
-      task.completedAt = null;
-      saveState();
-      render();
-      showToast('One-time task reopened');
-    }
+    document.getElementById("nextBookBtn").addEventListener("click", () => {
+      const id = document.getElementById("bookId").value;
+      const idx = currentFilteredBooks.findIndex(x => x.id === id);
+      if (idx >= 0 && idx < currentFilteredBooks.length - 1) {
+        openEditModal(currentFilteredBooks[idx + 1]);
+      }
+    });
 
-    function sendGentleNudge(taskId) {
-      const task = state.tasks.find(t => t.id === taskId);
-      const assignee = getMember(task.assignee);
-      const targetLabel = assignee.isGeneral ? 'the household (General)' : assignee.name;
-      showToast(`Gentle nudge sent to ${targetLabel} for "${task.title}"`);
-    }
+    document.getElementById("saveAndNextBtn").addEventListener("click", async () => {
+      await stopScanner();
+      const id = await saveCurrentBookFromForm();
+      const idx = currentFilteredBooks.findIndex(x => x.id === id);
+      if (idx >= 0 && idx < currentFilteredBooks.length - 1) {
+        openEditModal(currentFilteredBooks[idx + 1]);
+      } else {
+        els.dialog.close();
+      }
+    });
 
-    function openTaskDrawer(taskId) {
-      const task = state.tasks.find(t => t.id === taskId);
-      if (!task) return;
-      const st = getTaskStatus(task);
-      const defaultBase = task.mode === 'one_time' || task.mode === 'log_only' ? 10 : 25;
-      const isLogOnly = task.mode === 'log_only';
-      const supportsDue = task.mode === 'one_time' || isLogOnly;
+    document.getElementById("cancelBtn").addEventListener("click", async () => {
+      await stopScanner();
+      els.dialog.close();
+    });
 
-      document.getElementById('taskDrawerBody').innerHTML = `
-        <h2>${task.title}</h2>
-        <div style="margin-bottom:12px;display:flex;gap:8px;align-items:center;">
-          <span class="status-pill ${st.cls}">${st.label}</span>
-          <span style="font-size:0.8rem;color:var(--text-muted);">${isLogOnly ? 'Do by' : 'Next'}: ${st.nextDueText}</span>
-        </div>
-        <div class="field">
-          <label>Notes / Details</label>
-          <textarea id="editNote" rows="3">${task.notes || ''}</textarea>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label>Assigned To</label>
-            <select id="editAssignee">${buildAssigneeOptions(task.assignee)}</select>
-          </div>
-          <div class="field">
-            <label>Base Points</label>
-            <input id="editPoints" type="number" min="1" max="500" value="${task.basePoints || defaultBase}" />
-          </div>
-        </div>
-        <div class="field-row">
-          ${isLogOnly ? '' : `
-            <div class="field">
-              <label>Last Done</label>
-              <input id="editLastDone" type="date" value="${task.lastDone || ''}" />
-            </div>
-          `}
-          <div class="field" style="${isLogOnly ? 'grid-column: 1 / -1;' : ''}">
-            <label>${isLogOnly ? 'Do By Date (Optional)' : 'Due Date (One-Time)'}</label>
-            <input id="editDueDate" type="date" value="${task.dueDate || ''}" ${!supportsDue ? 'disabled' : ''} />
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:8px;">
-          <button class="btn btn-primary" onclick="saveTaskEdits('${task.id}')">Save Changes</button>
-          ${!task.completed ? `<button class="btn btn-secondary" onclick="logFromDrawer('${task.id}')">Log Done (+${st.points})</button>` : ''}
-        </div>
-        <button class="btn btn-danger" style="width:100%;margin-top:10px;" onclick="deleteTask('${task.id}')">Delete Task</button>
-      `;
-      document.getElementById('taskOverlay').classList.add('open');
-    }
+    els.form.addEventListener("submit", async e => {
+      e.preventDefault();
+      await stopScanner();
+      await saveCurrentBookFromForm();
+      els.dialog.close();
+    });
 
-    function saveTaskEdits(taskId) {
-      const task = state.tasks.find(t => t.id === taskId);
-      task.notes = document.getElementById('editNote').value.trim();
-      const rawAssignee = document.getElementById('editAssignee').value;
-      task.assignee = rawAssignee || null;
-      task.basePoints = Math.max(1, Number(document.getElementById('editPoints').value) || 10);
-      const lastDoneEl = document.getElementById('editLastDone');
-      if (lastDoneEl) task.lastDone = lastDoneEl.value;
-      const dueEl = document.getElementById('editDueDate');
-      if (dueEl && !dueEl.disabled) task.dueDate = dueEl.value;
-      saveState();
-      document.getElementById('taskOverlay').classList.remove('open');
-      render();
-      showToast('Task updated');
-    }
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ shelves, books }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "shelfmark-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
 
-    function logFromDrawer(taskId) {
-      const note = document.getElementById('editNote').value;
-      document.getElementById('taskOverlay').classList.remove('open');
-      logTaskDone(taskId, note);
-    }
+    document.getElementById("signUpBtn").addEventListener("click", async () => {
+      try { await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value); }
+      catch (err) { alert(err.message); }
+    });
+    document.getElementById("signInBtn").addEventListener("click", async () => {
+      try { await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value); }
+      catch (err) { alert(err.message); }
+    });
+    document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
 
-    function deleteTask(taskId) {
-      if (!confirm('Delete this task?')) return;
-      state.tasks = state.tasks.filter(t => t.id !== taskId);
-      saveState();
-      document.getElementById('taskOverlay').classList.remove('open');
-      render();
-      showToast('Task deleted');
-    }
+    onAuthStateChanged(auth, async user => {
+      if (unsubscribeBooks) { unsubscribeBooks(); unsubscribeBooks = null; }
+      if (unsubscribeShelves) { unsubscribeShelves(); unsubscribeShelves = null; }
+      currentUser = user;
+      if (user) {
+        els.signedOut.style.display = "none";
+        els.signedIn.style.display = "flex";
+        els.syncStatus.textContent = "Synced to Firestore";
 
-    function openAddTaskModal() {
-      document.getElementById('newLastDone').value = new Date().toISOString().split('T')[0];
-      document.getElementById('newDueDate').value = '';
-      document.getElementById('newPoints').value = '';
-      document.getElementById('newAssignee').innerHTML = buildAssigneeOptions(null);
-      toggleNewModeFields();
-      document.getElementById('addOverlay').classList.add('open');
-    }
+        const shelvesDocRef = doc(db, "users", user.uid, "settings", "shelves");
+        unsubscribeShelves = onSnapshot(shelvesDocRef, async snap => {
+          if (snap.exists() && Array.isArray(snap.data().list)) {
+            shelves = [...snap.data().list].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+            saveLocalShelves();
+          } else {
+            await setDoc(shelvesDocRef, { list: shelves });
+          }
+          populateShelfSelects(els.shelfSelect.value);
+          renderSidebarShelves();
+          renderShelfManager();
+        });
 
-    function toggleNewModeFields() {
-      const mode = document.getElementById('newMode').value;
-      const isLogOnly = mode === 'log_only';
-      document.getElementById('newIntervalFields').style.display = mode === 'interval' ? 'grid' : 'none';
-      document.getElementById('newCalendarFields').style.display = mode === 'calendar' ? 'block' : 'none';
-      document.getElementById('newDueFields').style.display = (mode === 'one_time' || isLogOnly) ? 'block' : 'none';
-      document.getElementById('newLastDoneField').style.display = isLogOnly ? 'none' : 'block';
-      document.getElementById('newDueLabel').textContent = isLogOnly ? 'Do By Date (Optional)' : 'Target Due Date (Optional)';
-    }
+        const colRef = userBooksCol(user.uid);
+        const existing = await getDocs(colRef);
+        if (existing.empty && books.length) {
+          for (const b of books) await setDoc(doc(colRef, b.id), b);
+        }
+        let seededCatalog = false;
+        unsubscribeBooks = onSnapshot(colRef, async snap => {
+          books = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveLocalBooks();
+          populateShelfSelects(els.shelfSelect.value);
+          render();
+          if (!seededCatalog) {
+            seededCatalog = true;
+            for (const b of books) {
+              if (normalizeIsbn(b.isbn)) {
+                try { await publishToCatalog(b, { onlyIfMissing: true }); } catch {}
+              }
+            }
+          }
+        });
+      } else {
+        els.signedOut.style.display = "flex";
+        els.signedIn.style.display = "none";
+        els.syncStatus.textContent = "Local-only mode (sign in to sync)";
+        books = loadLocalBooks();
+        shelves = loadLocalShelves();
+        populateShelfSelects("");
+        render();
+      }
+    });
 
-    function saveNewTask() {
-      const title = document.getElementById('newTitle').value.trim();
-      if (!title) return showToast('Enter a task name');
-      const mode = document.getElementById('newMode').value;
-      const isLogOnly = mode === 'log_only';
-      const rawAssignee = document.getElementById('newAssignee').value;
-      const rawPoints = Number(document.getElementById('newPoints').value);
-      const fallbackPts = mode === 'one_time' || isLogOnly ? 10 : 25;
-
-      state.tasks.unshift({
-        id: 't' + Date.now(),
-        title,
-        division: document.getElementById('newDivision').value,
-        subcat: document.getElementById('newSubcat').value.trim() || 'General',
-        mode,
-        everyNum: Number(document.getElementById('newEveryNum').value) || 30,
-        everyUnit: document.getElementById('newEveryUnit').value,
-        dayOfMonth: Number(document.getElementById('newDayOfMonth').value) || 1,
-        dueDate: document.getElementById('newDueDate').value || '',
-        completed: false,
-        completedAt: null,
-        assignee: rawAssignee || null,
-        basePoints: rawPoints > 0 ? rawPoints : fallbackPts,
-        lastDone: isLogOnly ? '' : document.getElementById('newLastDone').value,
-        notes: document.getElementById('newNotes').value.trim()
-      });
-      saveState();
-      document.getElementById('addOverlay').classList.remove('open');
-      document.getElementById('newTitle').value = '';
-      document.getElementById('newNotes').value = '';
-      render();
-      showToast('Task added!');
-    }
-
-    function openMemberSwitcher() {
-      document.getElementById('memberList').innerHTML = state.members.map(m => `
-        <div class="rank-row" style="cursor:pointer;" onclick="selectMember('${m.id}')">
-          <div class="avatar-dot" style="background:${m.color};width:34px;height:34px;font-size:0.9rem;">${m.name[0]}</div>
-          <div class="rank-info">
-            <div class="rank-name">${m.name}</div>
-            <div class="rank-sub">${getMemberPoints(m.id, 'all')} pts all-time</div>
-          </div>
-          ${m.id === state.activeMemberId ? '<span style="color:var(--sage);font-weight:700;">Active</span>' : ''}
-        </div>
-      `).join('');
-      document.getElementById('memberOverlay').classList.add('open');
-    }
-
-    function selectMember(id) {
-      state.activeMemberId = id;
-      saveState();
-      document.getElementById('memberOverlay').classList.remove('open');
-      render();
-    }
-
-    function addFamilyMember() {
-      const name = document.getElementById('addMemberName').value.trim();
-      if (!name) return;
-      state.members.push({
-        id: 'm' + Date.now(),
-        name,
-        color: PALETTE[state.members.length % PALETTE.length],
-        role: 'member'
-      });
-      document.getElementById('addMemberName').value = '';
-      saveState();
-      openMemberSwitcher();
-      render();
-      showToast(`Added ${name}!`);
-    }
-
-    function closeOverlayOnBg(e, id) {
-      if (e.target.id === id) document.getElementById(id).classList.remove('open');
-    }
-
-    function resetDemoData() {
-      if (!confirm('Reset all tasks, points, and logs to demo data?')) return;
-      state = defaultState();
-      saveState();
-      render();
-      showToast('Demo data reset');
-    }
-
+    [els.search, els.sortBy, els.sortBy2, els.conditionFilter].forEach(el => el.addEventListener("input", render));
+    populateShelfSelects("");
     render();
   </script>
 </body>

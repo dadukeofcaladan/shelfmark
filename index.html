@@ -15,11 +15,13 @@
       --bg: #F5F7FA;
       --surface: #FFFFFF;
       --navy: #1B365D;
+      --navy-dark: #142847;
       --orange: #D96B27;
       --amber: #E08A3C;
       --ink: #102033;
       --muted: #4B5D73;
       --border: #D6DFEA;
+      --sidebar-w: 268px;
     }
     * { box-sizing: border-box; }
     body {
@@ -28,21 +30,32 @@
       background: var(--bg);
       color: var(--ink);
     }
-    header {
+
+    /* Two-column Goodreads-style layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside.sidebar {
       background: var(--navy);
       color: #F5F7FA;
-      padding: 1.15rem 1.5rem;
+      padding: 1.25rem 1rem;
       display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      gap: 1.15rem;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .brand { display: flex; align-items: center; gap: 0.85rem; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
     .brand-logo-wrap {
-      width: 50px;
-      height: 50px;
-      border-radius: 12px;
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
       background: #FFFFFF;
       padding: 4px;
       display: flex;
@@ -60,15 +73,119 @@
     h1 {
       margin: 0;
       font-family: "Playfair Display", Georgia, serif;
-      font-size: 1.6rem;
+      font-size: 1.45rem;
+      line-height: 1.1;
     }
-    .subtitle { font-size: 0.85rem; opacity: 0.9; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .subtitle {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      margin-top: 0.15rem;
+    }
+
+    .side-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .side-card input {
+      width: 100%;
+      background: #FFFFFF;
+      color: var(--ink);
+      border-color: transparent;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.85rem;
+    }
+    .side-auth-btns {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .side-auth-btns button {
+      flex: 1;
+      padding: 0.4rem 0.5rem;
+      font-size: 0.82rem;
+    }
+    .sync-status {
+      font-size: 0.75rem;
+      opacity: 0.85;
+      line-height: 1.3;
+    }
+
+    .side-section-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      opacity: 0.7;
+      margin: 0 0 0.4rem 0.35rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+    .nav-btn {
+      width: 100%;
+      background: transparent;
+      color: #F5F7FA;
+      border: none;
+      border-radius: 8px;
+      padding: 0.48rem 0.6rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      cursor: pointer;
+    }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .nav-btn.active {
+      background: var(--orange);
+      color: #FFFFFF;
+    }
+    .nav-count {
+      font-size: 0.75rem;
+      opacity: 0.85;
+      font-weight: 600;
+    }
+    .side-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .side-actions button {
+      width: 100%;
+      text-align: center;
+      font-size: 0.88rem;
+    }
+    .side-actions button.ghost {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .side-actions button.ghost:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    main.content {
+      padding: 1.5rem 1.5rem 3rem;
+      max-width: 1180px;
+      width: 100%;
+    }
+
     button, select, input, textarea {
       font: inherit;
       border-radius: 8px;
       border: 1px solid var(--border);
-      padding: 0.55rem 0.75rem;
+      padding: 0.52rem 0.72rem;
     }
     button {
       cursor: pointer;
@@ -87,45 +204,47 @@
       background: #fff7f7;
     }
     button.small {
-      padding: 0.35rem 0.6rem;
-      font-size: 0.82rem;
+      padding: 0.32rem 0.58rem;
+      font-size: 0.8rem;
     }
-    .auth-bar, main { max-width: 1120px; margin: 1rem auto; padding: 0 1.25rem; }
-    main { padding-bottom: 3rem; }
-    .auth-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.9rem 1.15rem;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.65rem;
-      align-items: center;
-      justify-content: space-between;
+    button.link-btn {
+      background: #FDF1E8;
+      color: #A64A12;
+      border: 1px solid #F0C7AA;
+      border-radius: 6px;
+      padding: 0.18rem 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 600;
     }
-    .auth-fields { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .sync-status { font-size: 0.85rem; color: var(--muted); }
+    button.link-btn:hover {
+      background: var(--orange);
+      color: #FFFFFF;
+      border-color: var(--orange);
+    }
+
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 0.75rem;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.15rem;
     }
     .stat {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 0.9rem 1rem;
+      padding: 0.85rem 1rem;
     }
     .stat .label { font-size: 0.8rem; color: var(--muted); }
-    .stat .value { font-size: 1.4rem; font-weight: 600; color: var(--navy); margin-top: 0.2rem; }
+    .stat .value { font-size: 1.4rem; font-weight: 600; color: var(--navy); margin-top: 0.15rem; }
+
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.6rem;
-      margin-bottom: 1.25rem;
+      gap: 0.55rem;
+      margin-bottom: 1.2rem;
     }
-    .toolbar input { flex: 1 1 220px; background: var(--surface); }
+    .toolbar input { flex: 1 1 230px; background: var(--surface); }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -191,9 +310,16 @@
       color: var(--navy);
     }
     .stars { color: var(--amber); font-size: 1rem; }
-    .comps { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8rem; }
+    .comps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+    }
     .comps a { color: var(--navy); text-decoration: underline; }
-    .card-actions { display: flex; gap: 0.4rem; margin-top: auto; padding-top: 0.4rem; }
+    .card-actions { display: flex; gap: 0.4rem; margin-top: auto; padding-top: 0.35rem; }
+
     dialog {
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -210,19 +336,6 @@
       margin-bottom: 0.85rem;
     }
     .scan-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .btn-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      padding: 0.55rem 0.75rem;
-      background: var(--surface);
-      color: var(--ink);
-      font-weight: 500;
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
     #videoWrap {
       display: none;
       margin-top: 0.65rem;
@@ -270,85 +383,140 @@
     label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--muted); }
     input, select, textarea { background: var(--surface); color: var(--ink); }
     .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+
+    @media (max-width: 820px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      aside.sidebar {
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      main.content {
+        padding: 1rem 1rem 2.5rem;
+      }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="brand-logo-wrap" id="logoWrap">
-        <img
-          src="./logo.png"
-          alt="ShelfMark logo"
-          onerror="this.parentElement.innerHTML='<svg viewBox=&quot;0 0 64 64&quot; width=&quot;40&quot; height=&quot;40&quot;><path d=&quot;M10 52V14l14 14 14-14v38&quot; fill=&quot;none&quot; stroke=&quot;#1B365D&quot; stroke-width=&quot;7&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/><path d=&quot;M46 20c-8 0-12 4-12 9 0 11 18 7 18 18 0 5-5 8-13 8&quot; fill=&quot;none&quot; stroke=&quot;#D96B27&quot; stroke-width=&quot;6&quot; stroke-linecap=&quot;round&quot;/></svg>'"
-        />
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo-wrap" id="logoWrap">
+          <img
+            src="./logo.png"
+            alt="ShelfMark logo"
+            onerror="this.parentElement.innerHTML='<svg viewBox=&quot;0 0 64 64&quot; width=&quot;38&quot; height=&quot;38&quot;><path d=&quot;M10 52V14l14 14 14-14v38&quot; fill=&quot;none&quot; stroke=&quot;#1B365D&quot; stroke-width=&quot;7&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/><path d=&quot;M46 20c-8 0-12 4-12 9 0 11 18 7 18 18 0 5-5 8-13 8&quot; fill=&quot;none&quot; stroke=&quot;#D96B27&quot; stroke-width=&quot;6&quot; stroke-linecap=&quot;round&quot;/></svg>'"
+          />
+        </div>
+        <div>
+          <h1>ShelfMark</h1>
+          <div class="subtitle">Personal Library Tracker</div>
+        </div>
       </div>
-      <div>
-        <h1>ShelfMark</h1>
-        <div class="subtitle">Personal Library Tracker</div>
-      </div>
-    </div>
-    <div class="actions">
-      <button class="primary" id="addBtn">+ Add / Scan Book</button>
-      <button id="manageShelvesBtn">Manage Shelves</button>
-      <button id="exportJsonBtn">Export JSON</button>
-      <button id="resetBtn">Reset Samples</button>
-    </div>
-  </header>
 
-  <div class="auth-bar">
-    <div class="auth-card">
-      <div id="signedOutControls" class="auth-fields">
-        <input id="emailInput" type="email" placeholder="Account email" />
-        <input id="passwordInput" type="password" placeholder="Password (6+ chars)" />
-        <button class="primary" id="signInBtn" type="button">Sign In</button>
-        <button id="signUpBtn" type="button">Create Account</button>
+      <div class="side-card">
+        <div id="signedOutControls" style="display:flex;flex-direction:column;gap:0.45rem;">
+          <input id="emailInput" type="email" placeholder="Account email" />
+          <input id="passwordInput" type="password" placeholder="Password (6+ chars)" />
+          <div class="side-auth-btns">
+            <button class="primary" id="signInBtn" type="button">Sign In</button>
+            <button id="signUpBtn" type="button">Create</button>
+          </div>
+        </div>
+        <div id="signedInControls" style="display:none;flex-direction:column;gap:0.45rem;">
+          <div id="userEmailLabel" style="font-size:0.84rem;font-weight:600;word-break:break-all;"></div>
+          <button id="signOutBtn" type="button" class="small">Sign Out</button>
+        </div>
+        <div class="sync-status" id="syncStatus">Local-only mode (sign in to sync)</div>
       </div>
-      <div id="signedInControls" class="auth-fields" style="display:none;">
-        <span id="userEmailLabel" style="font-weight:600;color:var(--navy);"></span>
-        <button id="signOutBtn" type="button">Sign Out</button>
+
+      <div class="side-actions">
+        <button class="primary" id="addBtn">+ Add / Scan Book</button>
+        <button class="ghost" id="manageShelvesBtn">Manage Shelves</button>
       </div>
-      <div class="sync-status" id="syncStatus">Local-only mode (sign in to sync phone &amp; computer)</div>
-    </div>
+
+      <div>
+        <div class="side-section-title">Reading Status</div>
+        <nav class="side-nav" id="statusNav">
+          <button type="button" class="nav-btn active" data-status-nav="all">
+            <span>All Books</span>
+            <span class="nav-count" id="countAll">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-status-nav="read">
+            <span>Read</span>
+            <span class="nav-count" id="countRead">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-status-nav="unread">
+            <span>Unread</span>
+            <span class="nav-count" id="countUnread">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div>
+        <div class="side-section-title">
+          <span>Your Shelves</span>
+          <button type="button" id="quickManageShelvesBtn" style="background:none;border:none;color:#F5F7FA;padding:0;font-size:0.72rem;text-decoration:underline;cursor:pointer;">Edit</button>
+        </div>
+        <nav class="side-nav" id="shelvesNav"></nav>
+      </div>
+
+      <div class="side-actions" style="margin-top:auto;">
+        <button class="ghost small" id="exportJsonBtn">Export JSON Backup</button>
+        <button class="ghost small" id="resetBtn">Reset Samples</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section class="stats" id="stats"></section>
+      <section class="toolbar">
+        <input id="searchInput" placeholder="Search title, author last/first name, editor, ISBN, shelf..." />
+        <select id="sortBy">
+          <option value="author_asc">Sort: Author Last Name (A–Z)</option>
+          <option value="author_desc">Sort: Author Last Name (Z–A)</option>
+          <option value="title_asc">Sort: Title (A–Z)</option>
+          <option value="year_desc">Sort: Year (Newest)</option>
+          <option value="year_asc">Sort: Year (Oldest)</option>
+          <option value="value_desc">Sort: Value (High–Low)</option>
+        </select>
+        <select id="conditionFilter">
+          <option value="all">All Conditions</option>
+          <option value="Fine">Fine</option>
+          <option value="Near Fine">Near Fine</option>
+          <option value="Very Good">Very Good</option>
+          <option value="Good">Good</option>
+          <option value="Fair">Fair</option>
+        </select>
+      </section>
+      <section class="grid" id="bookGrid"></section>
+    </main>
   </div>
 
-  <main>
-    <section class="stats" id="stats"></section>
-    <section class="toolbar">
-      <input id="searchInput" placeholder="Search title, author last/first name, editor, ISBN, shelf..." />
-      <select id="sortBy">
-        <option value="author_asc">Sort: Author Last Name (A–Z)</option>
-        <option value="author_desc">Sort: Author Last Name (Z–A)</option>
-        <option value="title_asc">Sort: Title (A–Z)</option>
-        <option value="year_desc">Sort: Year (Newest)</option>
-        <option value="year_asc">Sort: Year (Oldest)</option>
-        <option value="value_desc">Sort: Value (High–Low)</option>
-      </select>
-      <select id="shelfFilter">
-        <option value="all">All Shelves</option>
-      </select>
-      <select id="readFilter">
-        <option value="all">All Status</option>
-        <option value="read">Read</option>
-        <option value="unread">Unread</option>
-      </select>
-      <select id="conditionFilter">
-        <option value="all">All Conditions</option>
-        <option value="Fine">Fine</option>
-        <option value="Near Fine">Near Fine</option>
-        <option value="Very Good">Very Good</option>
-        <option value="Good">Good</option>
-        <option value="Fair">Fair</option>
-      </select>
-    </section>
-    <section class="grid" id="bookGrid"></section>
-  </main>
+  <!-- Quick Add Value Dialog -->
+  <dialog id="valueDialog" style="max-width:400px;">
+    <form id="valueForm">
+      <h2 style="margin:0 0 0.25rem;font-family:'Playfair Display',serif;">Add / Update Value</h2>
+      <div id="valueBookTitle" class="meta" style="margin-bottom:0.85rem;"></div>
+      <input type="hidden" id="valueBookId" />
+      <div class="form-grid">
+        <label>Est. Value Low ($) <input id="quickValLow" type="number" step="1" min="0" placeholder="e.g. 15" /></label>
+        <label>Est. Value High ($) <input id="quickValHigh" type="number" step="1" min="0" placeholder="e.g. 30" /></label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelValueBtn">Cancel</button>
+        <button type="submit" class="primary">Save Value</button>
+      </div>
+    </form>
+  </dialog>
 
+  <!-- Manage Shelves Dialog -->
   <dialog id="shelvesDialog">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
       <h2 style="margin:0;font-family:'Playfair Display',serif;">Manage Shelves</h2>
       <button type="button" id="closeShelvesBtn">Done</button>
     </div>
-    <p class="meta" style="margin:0.4rem 0 0.75rem;">Create preset shelves here so you can assign books from a dropdown.</p>
+    <p class="meta" style="margin:0.4rem 0 0.75rem;">Create preset shelves here so you can assign books from a dropdown and browse them from the sidebar.</p>
     <form id="addShelfForm" style="display:flex;gap:0.45rem;">
       <input id="newShelfInput" placeholder="e.g. Study - Top Shelf" style="flex:1;" required />
       <button type="submit" class="primary">Add Shelf</button>
@@ -356,6 +524,7 @@
     <div class="shelf-list" id="shelfList"></div>
   </dialog>
 
+  <!-- Add / Edit Book Dialog -->
   <dialog id="bookDialog">
     <form id="bookForm">
       <h2 id="dialogTitle" style="margin:0 0 0.75rem;font-family:'Playfair Display',serif;">Add / Scan Book</h2>
@@ -365,10 +534,8 @@
         <div class="scan-row">
           <button type="button" class="primary" id="toggleScannerBtn">Scan Barcode</button>
           <button type="button" id="stopScannerBtn" style="display:none;">Stop Camera</button>
-          <label class="btn-label">
-            <span>Scan Cover Photo</span>
-            <input type="file" id="coverFileInput" accept="image/*" capture="environment" style="display:none;" />
-          </label>
+          <button type="button" id="scanCoverBtn">Scan Cover Photo</button>
+          <input type="file" id="coverFileInput" accept="image/*" capture="environment" hidden />
         </div>
 
         <div id="videoWrap">
@@ -520,6 +687,8 @@
 
     let books = loadLocalBooks();
     let shelves = loadLocalShelves();
+    let activeStatusFilter = "all";
+    let activeShelfFilter = "all";
     let currentUser = null;
     let unsubscribeBooks = null;
     let unsubscribeShelves = null;
@@ -533,14 +702,15 @@
       grid: document.getElementById("bookGrid"),
       search: document.getElementById("searchInput"),
       sortBy: document.getElementById("sortBy"),
-      shelfFilter: document.getElementById("shelfFilter"),
-      readFilter: document.getElementById("readFilter"),
       conditionFilter: document.getElementById("conditionFilter"),
+      shelvesNav: document.getElementById("shelvesNav"),
       dialog: document.getElementById("bookDialog"),
       form: document.getElementById("bookForm"),
       shelfSelect: document.getElementById("shelf"),
       shelvesDialog: document.getElementById("shelvesDialog"),
       shelfList: document.getElementById("shelfList"),
+      valueDialog: document.getElementById("valueDialog"),
+      valueForm: document.getElementById("valueForm"),
       signedOut: document.getElementById("signedOutControls"),
       signedIn: document.getElementById("signedInControls"),
       userEmail: document.getElementById("userEmailLabel"),
@@ -631,6 +801,7 @@
       shelves = Array.from(new Set(nextShelves.map(s => s.trim()).filter(Boolean)));
       saveLocalShelves();
       populateShelfSelects(els.shelfSelect.value);
+      renderSidebarShelves();
       renderShelfManager();
       if (currentUser) {
         await setDoc(doc(db, "users", currentUser.uid, "settings", "shelves"), { list: shelves });
@@ -639,15 +810,6 @@
 
     function populateShelfSelects(selectedValue = "") {
       const allShelves = mergeBookShelvesIntoList(books);
-      const currentFilter = els.shelfFilter.value;
-
-      els.shelfFilter.innerHTML = `<option value="all">All Shelves</option>` +
-        allShelves.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("") +
-        `<option value="__unassigned__">Unassigned</option>`;
-      if ([...els.shelfFilter.options].some(o => o.value === currentFilter)) {
-        els.shelfFilter.value = currentFilter;
-      }
-
       const options = [`<option value="">-- Unassigned --</option>`]
         .concat(allShelves.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`));
       if (selectedValue && !allShelves.includes(selectedValue)) {
@@ -655,6 +817,44 @@
       }
       els.shelfSelect.innerHTML = options.join("");
       els.shelfSelect.value = selectedValue || "";
+    }
+
+    function renderSidebarShelves() {
+      const allShelves = mergeBookShelvesIntoList(books);
+      const unassignedCount = books.filter(b => !(b.shelf || "").trim()).length;
+
+      let html = `
+        <button type="button" class="nav-btn ${activeShelfFilter === "all" ? "active" : ""}" data-shelf-nav="all">
+          <span>All Shelves</span>
+          <span class="nav-count">${books.length}</span>
+        </button>
+      `;
+      html += allShelves.map(name => {
+        const count = books.filter(b => b.shelf === name).length;
+        const isActive = activeShelfFilter === name ? "active" : "";
+        return `
+          <button type="button" class="nav-btn ${isActive}" data-shelf-nav="${escapeHtml(name)}">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(name)}</span>
+            <span class="nav-count">${count}</span>
+          </button>
+        `;
+      }).join("");
+      if (unassignedCount > 0 || activeShelfFilter === "__unassigned__") {
+        html += `
+          <button type="button" class="nav-btn ${activeShelfFilter === "__unassigned__" ? "active" : ""}" data-shelf-nav="__unassigned__">
+            <span>Unassigned</span>
+            <span class="nav-count">${unassignedCount}</span>
+          </button>
+        `;
+      }
+      els.shelvesNav.innerHTML = html;
+
+      document.getElementById("countAll").textContent = books.length;
+      document.getElementById("countRead").textContent = books.filter(b => b.isRead).length;
+      document.getElementById("countUnread").textContent = books.filter(b => !b.isRead).length;
+      document.querySelectorAll("[data-status-nav]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.statusNav === activeStatusFilter);
+      });
     }
 
     function renderShelfManager() {
@@ -1009,36 +1209,81 @@
 
     els.stopScannerBtn.addEventListener("click", stopScanner);
 
+    // Direct Cover Photo button + downscaling + live Tesseract worker
+    document.getElementById("scanCoverBtn").addEventListener("click", () => {
+      els.coverFileInput.value = "";
+      els.coverFileInput.click();
+    });
+
+    function downscaleImageForOcr(file, maxDim = 1200) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(
+            blob => (blob ? resolve(blob) : reject(new Error("Canvas export failed"))),
+            "image/jpeg",
+            0.85
+          );
+        };
+        img.onerror = err => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
     els.coverFileInput.addEventListener("change", async e => {
       const file = e.target.files?.[0];
       if (!file) return;
       if (!window.Tesseract) {
-        els.lookupStatus.textContent = "OCR engine didn't load; type Title/Author above.";
+        els.lookupStatus.textContent = "OCR engine failed to load; type Title/Author above.";
         return;
       }
-      els.lookupStatus.textContent = "Reading cover photo (first scan takes ~5–10s to load OCR)...";
+
       try {
-        const { data } = await Tesseract.recognize(file, "eng");
+        els.lookupStatus.textContent = "Preparing cover image...";
+        const resizedBlob = await downscaleImageForOcr(file, 1200);
+        const worker = await Tesseract.createWorker("eng", 1, {
+          logger: m => {
+            if (m.status === "recognizing text") {
+              els.lookupStatus.textContent = `Reading cover text (${Math.round(m.progress * 100)}%)...`;
+            } else if (m.status) {
+              els.lookupStatus.textContent = `OCR: ${m.status}...`;
+            }
+          }
+        });
+        const { data } = await worker.recognize(resizedBlob);
+        await worker.terminate();
+
         const rawText = data.text || "";
         const isbnMatch = rawText.match(/(?:97[89][-\s]?)?\d[-\s]?\d{1,5}[-\s]?\d{1,7}[-\s]?[\dX]/i)?.[0];
         if (isbnMatch && normalizeIsbn(isbnMatch).length >= 10) {
           await handleScannedCode(isbnMatch);
           return;
         }
+        const stopWords = new Set(["new", "york", "times", "bestseller", "bestselling", "novel", "edition", "introduction", "foreword", "translated", "university", "press", "the", "and", "for", "with", "from"]);
         const words = rawText
           .replace(/[^a-zA-Z0-9\s'-]/g, " ")
           .split(/\s+/)
-          .filter(w => w.length > 2)
+          .filter(w => w.length > 2 && !stopWords.has(w.toLowerCase()))
           .slice(0, 6)
           .join(" ");
         if (!words) {
-          els.lookupStatus.textContent = "Couldn't read text from that photo—try brighter light or type the title above.";
+          els.lookupStatus.textContent = "No readable title text found—try tighter framing or type Title/Author above.";
           return;
         }
         document.getElementById("quickQuery").value = words;
         await searchByTitleAuthor(words);
-      } catch {
-        els.lookupStatus.textContent = "Cover photo scan failed; type Title/Author above.";
+      } catch (err) {
+        els.lookupStatus.textContent = `Cover scan error (${err?.message || "unknown"})—type Title/Author above.`;
       } finally {
         e.target.value = "";
       }
@@ -1058,17 +1303,29 @@
       }
     });
 
-    document.getElementById("manageShelvesBtn").addEventListener("click", () => {
+    // Sidebar Navigation
+    document.getElementById("statusNav").addEventListener("click", e => {
+      const btn = e.target.closest("[data-status-nav]");
+      if (!btn) return;
+      activeStatusFilter = btn.dataset.statusNav;
+      render();
+    });
+    els.shelvesNav.addEventListener("click", e => {
+      const btn = e.target.closest("[data-shelf-nav]");
+      if (!btn) return;
+      activeShelfFilter = btn.dataset.shelfNav;
+      render();
+    });
+
+    // Shelf Manager
+    const openShelvesModal = () => {
       renderShelfManager();
       els.shelvesDialog.showModal();
-    });
-    document.getElementById("openShelvesFromBookBtn").addEventListener("click", () => {
-      renderShelfManager();
-      els.shelvesDialog.showModal();
-    });
-    document.getElementById("closeShelvesBtn").addEventListener("click", () => {
-      els.shelvesDialog.close();
-    });
+    };
+    document.getElementById("manageShelvesBtn").addEventListener("click", openShelvesModal);
+    document.getElementById("quickManageShelvesBtn").addEventListener("click", openShelvesModal);
+    document.getElementById("openShelvesFromBookBtn").addEventListener("click", openShelvesModal);
+    document.getElementById("closeShelvesBtn").addEventListener("click", () => els.shelvesDialog.close());
 
     document.getElementById("addShelfForm").addEventListener("submit", async e => {
       e.preventDefault();
@@ -1094,13 +1351,34 @@
         for (const b of affected) {
           await upsertBook({ ...b, shelf: nextName });
         }
+        if (activeShelfFilter === oldName) activeShelfFilter = nextName;
         if (els.shelfSelect.value === oldName) els.shelfSelect.value = nextName;
+        render();
       } else if (deleteIdx !== undefined) {
         const idx = Number(deleteIdx);
         const target = shelves[idx];
         if (!confirm(`Remove "${target}" from preset shelves? Books on it will remain intact.`)) return;
         await persistShelves(shelves.filter((_, i) => i !== idx));
+        if (activeShelfFilter === target) activeShelfFilter = "all";
+        render();
       }
+    });
+
+    // Quick Add Value Modal
+    document.getElementById("cancelValueBtn").addEventListener("click", () => els.valueDialog.close());
+    els.valueForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      const id = document.getElementById("valueBookId").value;
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      const loRaw = document.getElementById("quickValLow").value;
+      const hiRaw = document.getElementById("quickValHigh").value;
+      await upsertBook({
+        ...b,
+        valLow: loRaw === "" ? null : Number(loRaw),
+        valHigh: hiRaw === "" ? null : Number(hiRaw)
+      });
+      els.valueDialog.close();
     });
 
     function escapeHtml(s) {
@@ -1108,10 +1386,10 @@
     }
 
     function render() {
+      renderSidebarShelves();
+
       const q = els.search.value.trim().toLowerCase();
       const sortMode = els.sortBy.value;
-      const sf = els.shelfFilter.value;
-      const rf = els.readFilter.value;
       const cf = els.conditionFilter.value;
       const total = books.length;
       const readCount = books.filter(b => b.isRead).length;
@@ -1128,10 +1406,10 @@
       `;
 
       const filtered = books.filter(b => {
-        if (sf === "__unassigned__" && (b.shelf || "").trim() !== "") return false;
-        if (sf !== "all" && sf !== "__unassigned__" && b.shelf !== sf) return false;
-        if (rf === "read" && !b.isRead) return false;
-        if (rf === "unread" && b.isRead) return false;
+        if (activeShelfFilter === "__unassigned__" && (b.shelf || "").trim() !== "") return false;
+        if (activeShelfFilter !== "all" && activeShelfFilter !== "__unassigned__" && b.shelf !== activeShelfFilter) return false;
+        if (activeStatusFilter === "read" && !b.isRead) return false;
+        if (activeStatusFilter === "unread" && b.isRead) return false;
         if (cf !== "all" && b.condition !== cf) return false;
         if (!q) return true;
         const { first, last } = getAuthorParts(b);
@@ -1156,7 +1434,9 @@
       });
 
       els.grid.innerHTML = filtered.map(b => {
-        const valText = (b.valLow || b.valHigh) ? `$${b.valLow || 0}–$${b.valHigh || b.valLow}` : "No est.";
+        const hasVal = b.valLow !== null && b.valLow !== undefined && b.valLow !== ""
+          || b.valHigh !== null && b.valHigh !== undefined && b.valHigh !== "";
+        const valText = hasVal ? `$${b.valLow || 0}–$${b.valHigh || b.valLow}` : "No value yet";
         const primaryAuthor = formatPrimaryAuthor(b);
         const term = encodeURIComponent(b.isbn || b.upc || `${b.title} ${primaryAuthor}`);
         const ebayUrl = `https://www.ebay.com/sch/i.html?_nkw=${term}&LH_Sold=1&LH_Complete=1`;
@@ -1195,6 +1475,7 @@
               <a href="${abeUrl}" target="_blank" rel="noopener">AbeBooks</a>
               <a href="${amzUrl}" target="_blank" rel="noopener">Amazon</a>
               <a href="${grUrl}" target="_blank" rel="noopener">Goodreads</a>
+              <button type="button" class="link-btn" data-add-value="${b.id}">${hasVal ? "Edit Value" : "Add Value"}</button>
             </div>
             <div class="card-actions">
               <button data-edit="${b.id}">Edit</button>
@@ -1206,9 +1487,19 @@
     }
 
     els.grid.addEventListener("click", async e => {
+      const valId = e.target.dataset.addValue;
       const editId = e.target.dataset.edit;
       const delId = e.target.dataset.delete;
-      if (editId) {
+
+      if (valId) {
+        const b = books.find(x => x.id === valId);
+        if (!b) return;
+        document.getElementById("valueBookId").value = b.id;
+        document.getElementById("valueBookTitle").textContent = b.title || "";
+        document.getElementById("quickValLow").value = b.valLow ?? "";
+        document.getElementById("quickValHigh").value = b.valHigh ?? "";
+        els.valueDialog.showModal();
+      } else if (editId) {
         const b = books.find(x => x.id === editId);
         if (!b) return;
         const { first, last } = getAuthorParts(b);
@@ -1245,7 +1536,7 @@
       els.form.reset();
       document.getElementById("bookId").value = "";
       document.getElementById("coverUrl").value = "";
-      populateShelfSelects("");
+      populateShelfSelects(activeShelfFilter !== "all" && activeShelfFilter !== "__unassigned__" ? activeShelfFilter : "");
       els.searchResults.innerHTML = "";
       document.getElementById("dialogTitle").textContent = "Add / Scan Book";
       els.lookupStatus.textContent = "Scan a barcode, snap a cover, enter an ISBN, or search Title/Author.";
@@ -1342,6 +1633,7 @@
             await setDoc(shelvesDocRef, { list: shelves });
           }
           populateShelfSelects(els.shelfSelect.value);
+          renderSidebarShelves();
           renderShelfManager();
         });
 
@@ -1360,7 +1652,7 @@
         els.signedOut.style.display = "flex";
         els.signedIn.style.display = "none";
         els.userEmail.textContent = "";
-        els.syncStatus.textContent = "Local-only mode (sign in to sync phone & computer)";
+        els.syncStatus.textContent = "Local-only mode (sign in to sync)";
         books = loadLocalBooks();
         shelves = loadLocalShelves();
         populateShelfSelects("");
@@ -1368,7 +1660,7 @@
       }
     });
 
-    [els.search, els.sortBy, els.shelfFilter, els.readFilter, els.conditionFilter].forEach(el => el.addEventListener("input", render));
+    [els.search, els.sortBy, els.conditionFilter].forEach(el => el.addEventListener("input", render));
     populateShelfSelects("");
     render();
   </script>

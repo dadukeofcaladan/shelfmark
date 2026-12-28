@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #F5F7FA;
@@ -395,6 +396,26 @@
       overflow-y: auto;
       margin: 0.85rem 0;
     }
+    .preview-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-top: 0.75rem;
+      max-height: 230px;
+      overflow: auto;
+      font-size: 0.82rem;
+    }
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .preview-table th, .preview-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.35rem 0.45rem;
+      text-align: left;
+      white-space: nowrap;
+    }
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -493,6 +514,7 @@
       </div>
 
       <div class="side-actions" style="margin-top:auto;">
+        <button class="ghost small" id="importExcelBtn">Import Excel / CSV</button>
         <button class="ghost small" id="exportJsonBtn">Export JSON Backup</button>
         <button class="ghost small" id="resetBtn">Reset Samples</button>
       </div>
@@ -522,6 +544,31 @@
       <section class="grid" id="bookGrid"></section>
     </main>
   </div>
+
+  <!-- Import Excel / CSV Dialog -->
+  <dialog id="importDialog" style="max-width:720px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+      <h2 style="margin:0;font-family:'Playfair Display',serif;">Import Excel / CSV</h2>
+      <button type="button" id="downloadTemplateBtn" class="small">Download Template (.xlsx)</button>
+    </div>
+    <p class="meta" style="margin:0.45rem 0 0.75rem;">
+      Supports <strong>.xlsx, .xls, .xlsm, and .csv</strong>. Columns can include Title, Author First/Last Name (or Author), Additional Authors, Editor, ISBN, Year, Format, Shelf, Condition, Dust Jacket, Rating, Value Low/High, Read, Cover URL, and Notes.
+    </p>
+    <div class="scan-row">
+      <button type="button" class="primary" id="chooseExcelBtn">Choose Spreadsheet</button>
+      <input type="file" id="excelFileInput" accept=".xlsx,.xls,.xlsm,.csv" hidden />
+      <label style="flex-direction:row;align-items:center;gap:0.35rem;margin-left:auto;cursor:pointer;">
+        <input type="checkbox" id="skipDuplicatesChk" checked style="width:auto;" />
+        <span>Skip duplicates (ISBN / Title+Author)</span>
+      </label>
+    </div>
+    <div class="lookup-status" id="importStatus">No spreadsheet selected yet.</div>
+    <div class="preview-box" id="importPreview" style="display:none;"></div>
+    <div class="dialog-actions">
+      <button type="button" id="cancelImportBtn">Cancel</button>
+      <button type="button" class="primary" id="confirmImportBtn" disabled>Import Books</button>
+    </div>
+  </dialog>
 
   <!-- Quick Add Value Dialog -->
   <dialog id="valueDialog" style="max-width:400px;">
@@ -717,6 +764,7 @@
 
     let books = loadLocalBooks();
     let shelves = loadLocalShelves();
+    let pendingImportRows = [];
     let activeStatusFilter = "all";
     let activeShelfFilter = "all";
     let currentUser = null;
@@ -741,6 +789,12 @@
       shelfList: document.getElementById("shelfList"),
       valueDialog: document.getElementById("valueDialog"),
       valueForm: document.getElementById("valueForm"),
+      importDialog: document.getElementById("importDialog"),
+      excelFileInput: document.getElementById("excelFileInput"),
+      importStatus: document.getElementById("importStatus"),
+      importPreview: document.getElementById("importPreview"),
+      confirmImportBtn: document.getElementById("confirmImportBtn"),
+      skipDuplicatesChk: document.getElementById("skipDuplicatesChk"),
       signedOut: document.getElementById("signedOutControls"),
       signedIn: document.getElementById("signedInControls"),
       syncStatus: document.getElementById("syncStatus"),
@@ -942,6 +996,228 @@
     }
 
     function normalizeIsbn(raw) { return (raw || "").replace(/[^0-9X]/gi, "").toUpperCase(); }
+
+    /* Excel / CSV Import helpers */
+    function pickField(row, aliases) {
+      const map = new Map();
+      for (const [k, v] of Object.entries(row)) {
+        map.set(String(k).toLowerCase().replace(/[^a-z0-9]/g, ""), v);
+      }
+      for (const alias of aliases) {
+        const key = alias.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (map.has(key) && map.get(key) !== undefined && map.get(key) !== null && String(map.get(key)).trim() !== "") {
+          return String(map.get(key)).trim();
+        }
+      }
+      return "";
+    }
+
+    function parseNumOrNull(raw) {
+      if (!raw) return null;
+      const n = Number(String(raw).replace(/[^0-9.-]/g, ""));
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseBool(raw) {
+      const s = String(raw || "").trim().toLowerCase();
+      return ["true", "yes", "y", "1", "read", "done", "x"].includes(s);
+    }
+
+    function mapRowToBook(row) {
+      const title = pickField(row, ["title", "booktitle", "name"]);
+      if (!title) return null;
+
+      let authorFirst = pickField(row, ["authorfirst", "authorfirstname", "firstname", "first"]);
+      let authorLast = pickField(row, ["authorlast", "authorlastname", "lastname", "last"]);
+      const rawAuthor = pickField(row, ["author", "authors", "primaryauthor", "writer"]);
+      if ((!authorFirst && !authorLast) && rawAuthor) {
+        const split = splitName(rawAuthor);
+        authorFirst = split.first;
+        authorLast = split.last;
+      }
+
+      const otherAuthors = pickField(row, ["otherauthors", "additionalauthors", "coauthors", "secondaryauthors"]);
+      const editor = pickField(row, ["editor", "editors", "editedby"]);
+      const isbn = normalizeIsbn(pickField(row, ["isbn", "isbn13", "isbn10"]));
+      const upc = normalizeIsbn(pickField(row, ["upc", "barcode"]));
+      const year = parseNumOrNull(pickField(row, ["year", "yearpublished", "publicationyear", "pubyear", "date"]));
+      const format = pickField(row, ["format", "binding", "type"]) || "Hardcover";
+      const shelf = pickField(row, ["shelf", "shelflocation", "location", "bookshelf"]);
+      const condition = pickField(row, ["condition", "grade"]) || "Very Good";
+      const jacket = pickField(row, ["jacket", "dustjacket", "dj"]) || "Intact / Fine";
+      const ratingRaw = parseNumOrNull(pickField(row, ["rating", "stars"]));
+      const rating = ratingRaw ? Math.max(0, Math.min(5, Math.round(ratingRaw))) : 0;
+      const valLow = parseNumOrNull(pickField(row, ["vallow", "estvaluelow", "valuelow", "minvalue", "price", "value"]));
+      const valHigh = parseNumOrNull(pickField(row, ["valhigh", "estvaluehigh", "valuehigh", "maxvalue"])) ?? valLow;
+      const isRead = parseBool(pickField(row, ["isread", "read", "status", "finished"]));
+      const notes = pickField(row, ["notes", "editionnotes", "conditionnotes", "comments"]);
+      let coverUrl = pickField(row, ["coverurl", "cover", "image", "imageurl", "thumbnail"]);
+      if (!coverUrl && (isbn.length === 10 || isbn.length === 13)) {
+        coverUrl = `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg`;
+      }
+
+      return {
+        id: crypto.randomUUID(),
+        title,
+        authorFirst,
+        authorLast,
+        otherAuthors,
+        editor,
+        author: [authorFirst, authorLast].filter(Boolean).join(" ").trim() || rawAuthor,
+        year,
+        isbn,
+        upc,
+        format,
+        coverUrl,
+        shelf,
+        condition,
+        jacket,
+        rating,
+        valLow,
+        valHigh,
+        isRead,
+        notes
+      };
+    }
+
+    function isDuplicateBook(candidate, existingList) {
+      const cIsbn = normalizeIsbn(candidate.isbn);
+      const cTitle = (candidate.title || "").trim().toLowerCase();
+      const cLast = (candidate.authorLast || "").trim().toLowerCase();
+      return existingList.some(b => {
+        const bIsbn = normalizeIsbn(b.isbn);
+        if (cIsbn && bIsbn && cIsbn === bIsbn) return true;
+        return cTitle && b.title?.trim().toLowerCase() === cTitle
+          && (b.authorLast || "").trim().toLowerCase() === cLast;
+      });
+    }
+
+    function renderImportPreview() {
+      if (!pendingImportRows.length) {
+        els.importPreview.style.display = "none";
+        els.confirmImportBtn.disabled = true;
+        return;
+      }
+      const sample = pendingImportRows.slice(0, 8);
+      els.importPreview.innerHTML = `
+        <table class="preview-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Editor</th>
+              <th>Year</th>
+              <th>Shelf</th>
+              <th>ISBN</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sample.map(b => `
+              <tr>
+                <td>${escapeHtml(b.title)}</td>
+                <td>${escapeHtml(formatPrimaryAuthor(b))}</td>
+                <td>${escapeHtml(b.editor)}</td>
+                <td>${b.year || ""}</td>
+                <td>${escapeHtml(b.shelf)}</td>
+                <td>${escapeHtml(b.isbn)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+      els.importPreview.style.display = "block";
+      els.confirmImportBtn.disabled = false;
+    }
+
+    document.getElementById("importExcelBtn").addEventListener("click", () => {
+      pendingImportRows = [];
+      els.excelFileInput.value = "";
+      els.importStatus.textContent = "No spreadsheet selected yet.";
+      els.importPreview.style.display = "none";
+      els.confirmImportBtn.disabled = true;
+      els.importDialog.showModal();
+    });
+
+    document.getElementById("cancelImportBtn").addEventListener("click", () => {
+      els.importDialog.close();
+    });
+
+    document.getElementById("chooseExcelBtn").addEventListener("click", () => {
+      els.excelFileInput.value = "";
+      els.excelFileInput.click();
+    });
+
+    els.excelFileInput.addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!window.XLSX) {
+        els.importStatus.textContent = "Spreadsheet parser failed to load—check connection.";
+        return;
+      }
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const firstSheet = wb.SheetNames[0];
+        const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: "" });
+        pendingImportRows = rawRows.map(mapRowToBook).filter(Boolean);
+        els.importStatus.textContent = `Found ${pendingImportRows.length} valid book row(s) in "${firstSheet}". Previewing up to 8:`;
+        renderImportPreview();
+      } catch (err) {
+        els.importStatus.textContent = `Could not read spreadsheet (${err?.message || "parse error"}).`;
+      }
+    });
+
+    document.getElementById("downloadTemplateBtn").addEventListener("click", () => {
+      if (!window.XLSX) return;
+      const rows = [{
+        "Title": "The Three Percenters",
+        "Author First Name": "Alexander",
+        "Author Last Name": "Lowie",
+        "Additional Authors": "",
+        "Editor": "",
+        "ISBN": "9780813500000",
+        "Year": 2027,
+        "Format": "Hardcover",
+        "Shelf": "Study - Top Shelf",
+        "Condition": "Fine",
+        "Dust Jacket": "Intact / Fine",
+        "Rating": 5,
+        "Value Low": "",
+        "Value High": "",
+        "Read": "No",
+        "Cover URL": "",
+        "Notes": "Template row"
+      }];
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Books");
+      XLSX.writeFile(wb, "shelfmark-import-template.xlsx");
+    });
+
+    document.getElementById("confirmImportBtn").addEventListener("click", async () => {
+      if (!pendingImportRows.length) return;
+      const skipDupes = els.skipDuplicatesChk.checked;
+      let imported = 0;
+      let skipped = 0;
+      const newShelves = new Set(shelves);
+
+      for (const candidate of pendingImportRows) {
+        if (skipDupes && isDuplicateBook(candidate, books)) {
+          skipped++;
+          continue;
+        }
+        if (candidate.shelf) newShelves.add(candidate.shelf);
+        await upsertBook(candidate);
+        imported++;
+      }
+
+      if (newShelves.size !== shelves.length) {
+        await persistShelves(Array.from(newShelves));
+      }
+
+      els.importDialog.close();
+      alert(`Imported ${imported} book(s)${skipped ? `, skipped ${skipped} duplicate(s)` : ""}.`);
+    });
 
     function classifyBarcode(raw) {
       const digits = normalizeIsbn(raw);

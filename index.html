@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShelfMark — Personal Library Tracker</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 52V14l14 14 14-14v38' fill='none' stroke='%231B365D' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 20c-8 0-12 4-12 9 0 11 18 7 18 18 0 5-5 8-13 8' fill='none' stroke='%23D96B27' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 52V14l14 14 14-14v38' fill='none' stroke='%231B365D' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 20c-8 0-12 4-12 9 0 11 18 7 18 18 0 5-5 8-13 8' fill='none' stroke='%23D96B27' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
@@ -265,7 +265,7 @@
       gap: 0.55rem;
       margin-bottom: 1.2rem;
     }
-    .toolbar input { flex: 1 1 230px; background: var(--surface); }
+    .toolbar input { flex: 1 1 220px; background: var(--surface); }
 
     .grid {
       display: grid;
@@ -523,14 +523,30 @@
     <main class="content">
       <section class="stats" id="stats"></section>
       <section class="toolbar">
-        <input id="searchInput" placeholder="Search title, author last/first name, editor, ISBN, shelf..." />
+        <input id="searchInput" placeholder="Search title, author, editor, publisher, ISBN, shelf..." />
         <select id="sortBy">
           <option value="author_asc">Sort: Author Last Name (A–Z)</option>
           <option value="author_desc">Sort: Author Last Name (Z–A)</option>
           <option value="title_asc">Sort: Title (A–Z)</option>
+          <option value="title_desc">Sort: Title (Z–A)</option>
           <option value="year_desc">Sort: Year (Newest)</option>
           <option value="year_asc">Sort: Year (Oldest)</option>
           <option value="value_desc">Sort: Value (High–Low)</option>
+          <option value="value_asc">Sort: Value (Low–High)</option>
+          <option value="publisher_asc">Sort: Publisher (A–Z)</option>
+          <option value="pages_desc">Sort: Pages (Most–Least)</option>
+          <option value="pages_asc">Sort: Pages (Least–Most)</option>
+        </select>
+        <select id="sortBy2">
+          <option value="none">Then by: None</option>
+          <option value="year_asc" selected>Then by: Year (Oldest)</option>
+          <option value="year_desc">Then by: Year (Newest)</option>
+          <option value="title_asc">Then by: Title (A–Z)</option>
+          <option value="title_desc">Then by: Title (Z–A)</option>
+          <option value="author_asc">Then by: Author (A–Z)</option>
+          <option value="publisher_asc">Then by: Publisher (A–Z)</option>
+          <option value="value_desc">Then by: Value (High–Low)</option>
+          <option value="pages_asc">Then by: Pages (Least–Most)</option>
         </select>
         <select id="conditionFilter">
           <option value="all">All Conditions</option>
@@ -552,7 +568,7 @@
       <button type="button" id="downloadTemplateBtn" class="small">Download Template (.xlsx)</button>
     </div>
     <p class="meta" style="margin:0.45rem 0 0.75rem;">
-      Supports <strong>.xlsx, .xls, .xlsm, and .csv</strong>. Columns can include Title, Author First/Last Name (or Author), Additional Authors, Editor, ISBN, Year, Format, Shelf, Condition, Dust Jacket, Rating, Value Low/High, Read, Cover URL, and Notes.
+      Supports <strong>.xlsx, .xls, .xlsm, and .csv</strong>. Columns can include Title, Author First/Last Name (or Author), Additional Authors, Editor, Publisher, Pages, ISBN, Year, Format, Shelf, Condition, Dust Jacket, Rating, Value, Read, Cover URL, and Notes.
     </p>
     <div class="scan-row">
       <button type="button" class="primary" id="chooseExcelBtn">Choose Spreadsheet</button>
@@ -571,14 +587,13 @@
   </dialog>
 
   <!-- Quick Add Value Dialog -->
-  <dialog id="valueDialog" style="max-width:400px;">
+  <dialog id="valueDialog" style="max-width:360px;">
     <form id="valueForm">
       <h2 style="margin:0 0 0.25rem;font-family:'Playfair Display',serif;">Add / Update Value</h2>
       <div id="valueBookTitle" class="meta" style="margin-bottom:0.85rem;"></div>
       <input type="hidden" id="valueBookId" />
       <div class="form-grid">
-        <label>Est. Value Low ($) <input id="quickValLow" type="number" step="1" min="0" placeholder="e.g. 15" /></label>
-        <label>Est. Value High ($) <input id="quickValHigh" type="number" step="1" min="0" placeholder="e.g. 30" /></label>
+        <label class="full">Est. Value ($) <input id="quickValue" type="number" step="1" min="0" placeholder="e.g. 25" /></label>
       </div>
       <div class="dialog-actions">
         <button type="button" id="cancelValueBtn">Cancel</button>
@@ -647,6 +662,8 @@
         <label class="full">Editor(s) (optional, for edited nonfiction volumes)
           <input id="editor" placeholder="e.g. Mark Juergensmeyer" />
         </label>
+        <label>Publisher <input id="publisher" placeholder="e.g. G.P. Putnam's Sons" /></label>
+        <label>Pages <input id="pages" type="number" min="1" step="1" placeholder="e.g. 256" /></label>
         <label class="full">Cover Image URL (auto-filled or paste custom link)
           <input id="coverUrl" placeholder="https://..." />
         </label>
@@ -692,8 +709,7 @@
             <option value="5">5 ★★★★★</option>
           </select>
         </label>
-        <label>Est. Value Low ($) <input id="valLow" type="number" step="1" min="0" /></label>
-        <label>Est. Value High ($) <input id="valHigh" type="number" step="1" min="0" /></label>
+        <label>Est. Value ($) <input id="value" type="number" step="1" min="0" placeholder="e.g. 25" /></label>
         <label class="full">
           <span><input type="checkbox" id="isRead" style="width:auto;margin-right:0.35rem;" />I have read this book</span>
         </label>
@@ -729,7 +745,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const STORAGE_KEY = "shelfmark_library_v4";
+    const STORAGE_KEY = "shelfmark_library_v5";
     const SHELVES_KEY = "shelfmark_shelves_v1";
     const DEFAULT_SHELVES = [
       "Study - Top Shelf",
@@ -746,6 +762,8 @@
         otherAuthors: "",
         editor: "",
         author: "Frank Herbert",
+        publisher: "G.P. Putnam's Sons",
+        pages: 256,
         year: 1970,
         isbn: "0399106954",
         upc: "",
@@ -755,8 +773,7 @@
         condition: "Very Good",
         jacket: "Clipped / Worn",
         rating: 5,
-        valLow: 150,
-        valHigh: 300,
+        value: 225,
         isRead: true,
         notes: "G.P. Putnam's Sons 2nd printing, red boards, no gutter code."
       }
@@ -780,6 +797,7 @@
       grid: document.getElementById("bookGrid"),
       search: document.getElementById("searchInput"),
       sortBy: document.getElementById("sortBy"),
+      sortBy2: document.getElementById("sortBy2"),
       conditionFilter: document.getElementById("conditionFilter"),
       shelvesNav: document.getElementById("shelvesNav"),
       dialog: document.getElementById("bookDialog"),
@@ -806,6 +824,18 @@
       nativeVideo: document.getElementById("nativeVideo"),
       searchResults: document.getElementById("searchResults")
     };
+
+    function getBookValue(b) {
+      if (b.value !== undefined && b.value !== null && b.value !== "") {
+        const n = Number(b.value);
+        return Number.isFinite(n) ? n : null;
+      }
+      // Graceful fallback for older records that still have valLow / valHigh
+      const lo = b.valLow !== undefined && b.valLow !== null && b.valLow !== "" ? Number(b.valLow) : null;
+      const hi = b.valHigh !== undefined && b.valHigh !== null && b.valHigh !== "" ? Number(b.valHigh) : null;
+      if (lo !== null && hi !== null) return Math.round((lo + hi) / 2);
+      return lo ?? hi ?? null;
+    }
 
     function splitName(fullName) {
       const clean = (fullName || "").trim();
@@ -840,6 +870,22 @@
       const { first, last } = getAuthorParts(b);
       if (last || first) return `${last}, ${first}`.toLowerCase();
       return (b.editor || b.title || "").toLowerCase();
+    }
+
+    function compareByMode(a, b, mode) {
+      if (!mode || mode === "none") return 0;
+      if (mode === "author_asc") return formatAuthorSortKey(a).localeCompare(formatAuthorSortKey(b));
+      if (mode === "author_desc") return formatAuthorSortKey(b).localeCompare(formatAuthorSortKey(a));
+      if (mode === "title_asc") return (a.title || "").localeCompare(b.title || "");
+      if (mode === "title_desc") return (b.title || "").localeCompare(a.title || "");
+      if (mode === "year_desc") return (Number(b.year) || 0) - (Number(a.year) || 0);
+      if (mode === "year_asc") return (Number(a.year) || 9999) - (Number(b.year) || 9999);
+      if (mode === "value_desc") return (getBookValue(b) || 0) - (getBookValue(a) || 0);
+      if (mode === "value_asc") return (getBookValue(a) ?? 999999) - (getBookValue(b) ?? 999999);
+      if (mode === "publisher_asc") return (a.publisher || "").localeCompare(b.publisher || "");
+      if (mode === "pages_desc") return (Number(b.pages) || 0) - (Number(a.pages) || 0);
+      if (mode === "pages_asc") return (Number(a.pages) || 999999) - (Number(b.pages) || 999999);
+      return 0;
     }
 
     function resolveCoverUrl(b) {
@@ -1038,6 +1084,8 @@
 
       const otherAuthors = pickField(row, ["otherauthors", "additionalauthors", "coauthors", "secondaryauthors"]);
       const editor = pickField(row, ["editor", "editors", "editedby"]);
+      const publisher = pickField(row, ["publisher", "press", "imprint"]);
+      const pages = parseNumOrNull(pickField(row, ["pages", "pagecount", "numberofpages", "numpages"]));
       const isbn = normalizeIsbn(pickField(row, ["isbn", "isbn13", "isbn10"]));
       const upc = normalizeIsbn(pickField(row, ["upc", "barcode"]));
       const year = parseNumOrNull(pickField(row, ["year", "yearpublished", "publicationyear", "pubyear", "date"]));
@@ -1047,8 +1095,10 @@
       const jacket = pickField(row, ["jacket", "dustjacket", "dj"]) || "Intact / Fine";
       const ratingRaw = parseNumOrNull(pickField(row, ["rating", "stars"]));
       const rating = ratingRaw ? Math.max(0, Math.min(5, Math.round(ratingRaw))) : 0;
-      const valLow = parseNumOrNull(pickField(row, ["vallow", "estvaluelow", "valuelow", "minvalue", "price", "value"]));
-      const valHigh = parseNumOrNull(pickField(row, ["valhigh", "estvaluehigh", "valuehigh", "maxvalue"])) ?? valLow;
+      const singleVal = parseNumOrNull(pickField(row, ["value", "estvalue", "price"]));
+      const loVal = parseNumOrNull(pickField(row, ["vallow", "estvaluelow", "valuelow", "minvalue"]));
+      const hiVal = parseNumOrNull(pickField(row, ["valhigh", "estvaluehigh", "valuehigh", "maxvalue"]));
+      const value = singleVal ?? (loVal !== null && hiVal !== null ? Math.round((loVal + hiVal) / 2) : (loVal ?? hiVal));
       const isRead = parseBool(pickField(row, ["isread", "read", "status", "finished"]));
       const notes = pickField(row, ["notes", "editionnotes", "conditionnotes", "comments"]);
       let coverUrl = pickField(row, ["coverurl", "cover", "image", "imageurl", "thumbnail"]);
@@ -1064,6 +1114,8 @@
         otherAuthors,
         editor,
         author: [authorFirst, authorLast].filter(Boolean).join(" ").trim() || rawAuthor,
+        publisher,
+        pages,
         year,
         isbn,
         upc,
@@ -1073,8 +1125,7 @@
         condition,
         jacket,
         rating,
-        valLow,
-        valHigh,
+        value,
         isRead,
         notes
       };
@@ -1105,10 +1156,11 @@
             <tr>
               <th>Title</th>
               <th>Author</th>
-              <th>Editor</th>
+              <th>Publisher</th>
+              <th>Pages</th>
               <th>Year</th>
+              <th>Value</th>
               <th>Shelf</th>
-              <th>ISBN</th>
             </tr>
           </thead>
           <tbody>
@@ -1116,10 +1168,11 @@
               <tr>
                 <td>${escapeHtml(b.title)}</td>
                 <td>${escapeHtml(formatPrimaryAuthor(b))}</td>
-                <td>${escapeHtml(b.editor)}</td>
+                <td>${escapeHtml(b.publisher)}</td>
+                <td>${b.pages || ""}</td>
                 <td>${b.year || ""}</td>
+                <td>${b.value !== null ? `$${b.value}` : ""}</td>
                 <td>${escapeHtml(b.shelf)}</td>
-                <td>${escapeHtml(b.isbn)}</td>
               </tr>
             `).join("")}
           </tbody>
@@ -1170,21 +1223,22 @@
     document.getElementById("downloadTemplateBtn").addEventListener("click", () => {
       if (!window.XLSX) return;
       const rows = [{
-        "Title": "The Three Percenters",
-        "Author First Name": "Alexander",
-        "Author Last Name": "Lowie",
+        "Title": "Dune Messiah",
+        "Author First Name": "Frank",
+        "Author Last Name": "Herbert",
         "Additional Authors": "",
         "Editor": "",
-        "ISBN": "9780813500000",
-        "Year": 2027,
+        "Publisher": "G.P. Putnam's Sons",
+        "Pages": 256,
+        "ISBN": "0399106954",
+        "Year": 1970,
         "Format": "Hardcover",
         "Shelf": "Study - Top Shelf",
-        "Condition": "Fine",
-        "Dust Jacket": "Intact / Fine",
+        "Condition": "Very Good",
+        "Dust Jacket": "Clipped / Worn",
         "Rating": 5,
-        "Value Low": "",
-        "Value High": "",
-        "Read": "No",
+        "Value": 225,
+        "Read": "Yes",
         "Cover URL": "",
         "Notes": "Template row"
       }];
@@ -1256,6 +1310,12 @@
         const list = data.author.split(",").map(s => s.trim()).filter(Boolean);
         applyAuthorsList(list);
       }
+      if (data.publisher && (overwrite || !document.getElementById("publisher").value)) {
+        document.getElementById("publisher").value = data.publisher;
+      }
+      if (data.pages && (overwrite || !document.getElementById("pages").value)) {
+        document.getElementById("pages").value = data.pages;
+      }
       if (data.year && (overwrite || !document.getElementById("year").value)) {
         document.getElementById("year").value = data.year;
       }
@@ -1293,9 +1353,12 @@
                 }
               }
               const yr = (data.publish_date || "").match(/\d{4}/)?.[0] || "";
+              const pub = Array.isArray(data.publishers) ? data.publishers[0] : (data.publishers || "");
               applyBookData({
                 title: data.title,
                 authorsList,
+                publisher: pub,
+                pages: data.number_of_pages || "",
                 year: yr,
                 isbn: clean,
                 coverUrl: `https://covers.openlibrary.org/b/isbn/${code}-M.jpg`
@@ -1319,6 +1382,8 @@
             applyBookData({
               title: info.title,
               authorsList: info.authors || [],
+              publisher: info.publisher || "",
+              pages: info.pageCount || "",
               year: yr,
               isbn: clean,
               coverUrl: thumb
@@ -1373,6 +1438,8 @@
               title: info.title,
               authorsList: info.authors || [],
               author: info.authors?.join(", ") || "Unknown author",
+              publisher: info.publisher || "",
+              pages: info.pageCount || "",
               year: (info.publishedDate || "").match(/\d{4}/)?.[0] || "",
               isbn: normalizeIsbn(isbn13),
               coverUrl: info.imageLinks?.thumbnail?.replace("http://", "https://") || ""
@@ -1392,6 +1459,8 @@
                 title: d.title,
                 authorsList: d.author_name || [],
                 author: d.author_name?.join(", ") || "Unknown author",
+                publisher: d.publisher?.[0] || "",
+                pages: d.number_of_pages_median || "",
                 year: d.first_publish_year ? String(d.first_publish_year) : "",
                 isbn: normalizeIsbn(d.isbn?.[0] || ""),
                 coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : ""
@@ -1411,7 +1480,7 @@
         <div class="result-item">
           <div>
             <strong>${escapeHtml(h.title)}</strong><br/>
-            <span class="meta">${escapeHtml(h.author)}${h.year ? ` · ${h.year}` : ""}${h.isbn ? ` · ISBN ${escapeHtml(h.isbn)}` : ""}</span>
+            <span class="meta">${escapeHtml(h.author)}${h.publisher ? ` · ${escapeHtml(h.publisher)}` : ""}${h.year ? ` · ${h.year}` : ""}${h.pages ? ` · ${h.pages} pp.` : ""}</span>
           </div>
           <button type="button" class="primary" data-pick="${i}">Use</button>
         </div>
@@ -1683,13 +1752,11 @@
       const id = document.getElementById("valueBookId").value;
       const b = books.find(x => x.id === id);
       if (!b) return;
-      const loRaw = document.getElementById("quickValLow").value;
-      const hiRaw = document.getElementById("quickValHigh").value;
-      await upsertBook({
-        ...b,
-        valLow: loRaw === "" ? null : Number(loRaw),
-        valHigh: hiRaw === "" ? null : Number(hiRaw)
-      });
+      const rawVal = document.getElementById("quickValue").value;
+      const updated = { ...b, value: rawVal === "" ? null : Number(rawVal) };
+      delete updated.valLow;
+      delete updated.valHigh;
+      await upsertBook(updated);
       els.valueDialog.close();
     });
 
@@ -1701,20 +1768,17 @@
       renderSidebarShelves();
 
       const q = els.search.value.trim().toLowerCase();
-      const sortMode = els.sortBy.value;
+      const sort1 = els.sortBy.value;
+      const sort2 = els.sortBy2.value;
       const cf = els.conditionFilter.value;
       const total = books.length;
       const readCount = books.filter(b => b.isRead).length;
-      const estMid = books.reduce((sum, b) => {
-        const lo = Number(b.valLow) || 0;
-        const hi = Number(b.valHigh) || lo;
-        return sum + (lo || hi ? (lo + hi) / 2 : 0);
-      }, 0);
+      const totalValue = books.reduce((sum, b) => sum + (getBookValue(b) || 0), 0);
 
       els.stats.innerHTML = `
         <div class="stat"><div class="label">Books Cataloged</div><div class="value">${total}</div></div>
         <div class="stat"><div class="label">Read</div><div class="value">${readCount} / ${total}</div></div>
-        <div class="stat"><div class="label">Est. Library Value (Mid)</div><div class="value">$${Math.round(estMid).toLocaleString()}</div></div>
+        <div class="stat"><div class="label">Est. Library Value</div><div class="value">$${Math.round(totalValue).toLocaleString()}</div></div>
       `;
 
       const filtered = books.filter(b => {
@@ -1727,28 +1791,22 @@
         const { first, last } = getAuthorParts(b);
         return [
           b.title, b.author, first, last, `${first} ${last}`, `${last}, ${first}`,
-          b.otherAuthors, b.editor, b.isbn, b.upc, b.shelf, b.notes
+          b.otherAuthors, b.editor, b.publisher, b.isbn, b.upc, b.shelf, b.notes
         ].some(v => (v || "").toLowerCase().includes(q));
       });
 
       filtered.sort((a, b) => {
-        if (sortMode === "author_asc") return formatAuthorSortKey(a).localeCompare(formatAuthorSortKey(b));
-        if (sortMode === "author_desc") return formatAuthorSortKey(b).localeCompare(formatAuthorSortKey(a));
-        if (sortMode === "title_asc") return (a.title || "").localeCompare(b.title || "");
-        if (sortMode === "year_desc") return (Number(b.year) || 0) - (Number(a.year) || 0);
-        if (sortMode === "year_asc") return (Number(a.year) || 9999) - (Number(b.year) || 9999);
-        if (sortMode === "value_desc") {
-          const midA = ((Number(a.valLow) || 0) + (Number(a.valHigh) || Number(a.valLow) || 0)) / 2;
-          const midB = ((Number(b.valLow) || 0) + (Number(b.valHigh) || Number(b.valLow) || 0)) / 2;
-          return midB - midA;
-        }
-        return 0;
+        const primary = compareByMode(a, b, sort1);
+        if (primary !== 0) return primary;
+        const secondary = compareByMode(a, b, sort2);
+        if (secondary !== 0) return secondary;
+        return (a.title || "").localeCompare(b.title || "");
       });
 
       els.grid.innerHTML = filtered.map(b => {
-        const hasVal = b.valLow !== null && b.valLow !== undefined && b.valLow !== ""
-          || b.valHigh !== null && b.valHigh !== undefined && b.valHigh !== "";
-        const valText = hasVal ? `$${b.valLow || 0}–$${b.valHigh || b.valLow}` : "No value yet";
+        const numericVal = getBookValue(b);
+        const hasVal = numericVal !== null;
+        const valText = hasVal ? `$${numericVal}` : "No value yet";
         const primaryAuthor = formatPrimaryAuthor(b);
         const term = encodeURIComponent(b.isbn || b.upc || `${b.title} ${primaryAuthor}`);
         const ebayUrl = `https://www.ebay.com/sch/i.html?_nkw=${term}&LH_Sold=1&LH_Complete=1`;
@@ -1760,6 +1818,7 @@
         const coverHtml = coverSrc
           ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title)} cover" loading="lazy" onerror="this.parentElement.innerHTML='<div class=&quot;cover-fallback&quot;>${fallbackText}</div>'" />`
           : `<div class="cover-fallback">${fallbackText}</div>`;
+        const pubLine = [b.publisher ? escapeHtml(b.publisher) : "", b.pages ? `${b.pages} pp.` : ""].filter(Boolean).join(" · ");
 
         return `
           <article class="card">
@@ -1771,6 +1830,7 @@
                   ${primaryAuthor ? escapeHtml(primaryAuthor) : "Unknown author"}${b.otherAuthors ? `, ${escapeHtml(b.otherAuthors)}` : ""}${b.year ? ` · ${b.year}` : ""}
                 </div>
                 ${b.editor ? `<div class="meta">Ed. ${escapeHtml(b.editor)}</div>` : ""}
+                ${pubLine ? `<div class="meta">${pubLine}</div>` : ""}
                 <div class="stars" style="margin-top:0.25rem;">${"★".repeat(Number(b.rating) || 0)}${"☆".repeat(5 - (Number(b.rating) || 0))}</div>
               </div>
             </div>
@@ -1806,15 +1866,16 @@
       if (valId) {
         const b = books.find(x => x.id === valId);
         if (!b) return;
+        const currentVal = getBookValue(b);
         document.getElementById("valueBookId").value = b.id;
         document.getElementById("valueBookTitle").textContent = b.title || "";
-        document.getElementById("quickValLow").value = b.valLow ?? "";
-        document.getElementById("quickValHigh").value = b.valHigh ?? "";
+        document.getElementById("quickValue").value = currentVal ?? "";
         els.valueDialog.showModal();
       } else if (editId) {
         const b = books.find(x => x.id === editId);
         if (!b) return;
         const { first, last } = getAuthorParts(b);
+        const currentVal = getBookValue(b);
         document.getElementById("dialogTitle").textContent = "Edit Book";
         document.getElementById("bookId").value = b.id;
         document.getElementById("coverUrl").value = b.coverUrl || "";
@@ -1823,6 +1884,8 @@
         document.getElementById("authorLast").value = last;
         document.getElementById("otherAuthors").value = b.otherAuthors || "";
         document.getElementById("editor").value = b.editor || "";
+        document.getElementById("publisher").value = b.publisher || "";
+        document.getElementById("pages").value = b.pages || "";
         document.getElementById("year").value = b.year || "";
         document.getElementById("isbn").value = b.isbn || "";
         document.getElementById("upc").value = b.upc || "";
@@ -1831,8 +1894,7 @@
         document.getElementById("condition").value = b.condition || "Very Good";
         document.getElementById("jacket").value = b.jacket || "Intact / Fine";
         document.getElementById("rating").value = String(b.rating || 0);
-        document.getElementById("valLow").value = b.valLow ?? "";
-        document.getElementById("valHigh").value = b.valHigh ?? "";
+        document.getElementById("value").value = currentVal ?? "";
         document.getElementById("isRead").checked = Boolean(b.isRead);
         document.getElementById("notes").value = b.notes || "";
         els.searchResults.innerHTML = "";
@@ -1870,6 +1932,7 @@
       const otherAuthors = document.getElementById("otherAuthors").value.trim();
       const editor = document.getElementById("editor").value.trim();
       const combinedAuthor = [authorFirst, authorLast].filter(Boolean).join(" ").trim();
+      const rawVal = document.getElementById("value").value;
 
       if (chosenShelf && !shelves.includes(chosenShelf)) {
         await persistShelves([...shelves, chosenShelf]);
@@ -1882,6 +1945,8 @@
         otherAuthors,
         editor,
         author: combinedAuthor,
+        publisher: document.getElementById("publisher").value.trim(),
+        pages: document.getElementById("pages").value === "" ? null : Number(document.getElementById("pages").value),
         year: Number(document.getElementById("year").value) || null,
         isbn: normalizeIsbn(document.getElementById("isbn").value),
         upc: normalizeIsbn(document.getElementById("upc").value),
@@ -1891,8 +1956,7 @@
         condition: document.getElementById("condition").value,
         jacket: document.getElementById("jacket").value,
         rating: Number(document.getElementById("rating").value) || 0,
-        valLow: document.getElementById("valLow").value === "" ? null : Number(document.getElementById("valLow").value),
-        valHigh: document.getElementById("valHigh").value === "" ? null : Number(document.getElementById("valHigh").value),
+        value: rawVal === "" ? null : Number(rawVal),
         isRead: document.getElementById("isRead").checked,
         notes: document.getElementById("notes").value.trim()
       };
@@ -1970,7 +2034,7 @@
       }
     });
 
-    [els.search, els.sortBy, els.conditionFilter].forEach(el => el.addEventListener("input", render));
+    [els.search, els.sortBy, els.sortBy2, els.conditionFilter].forEach(el => el.addEventListener("input", render));
     populateShelfSelects("");
     render();
   </script>

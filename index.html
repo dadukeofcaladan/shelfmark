@@ -7,6 +7,8 @@
   <link rel="icon" type="image/png" href="./logo.png" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1B365D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="apple-touch-icon" href="./logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -844,6 +846,8 @@
           <button type="button" class="primary" id="toggleScannerBtn">Scan Barcode</button>
           <button type="button" id="torchBtn" style="display:none;">Flashlight</button>
           <button type="button" id="stopScannerBtn" style="display:none;">Stop Camera</button>
+          <button type="button" id="scanBarcodePhotoBtn">Barcode Photo</button>
+          <input type="file" id="barcodeFileInput" accept="image/*" capture="environment" hidden />
           <button type="button" id="scanCoverBtn">Scan Cover Photo</button>
           <input type="file" id="coverFileInput" accept="image/*" capture="environment" hidden />
         </div>
@@ -858,7 +862,7 @@
           <button type="button" id="quickSearchBtn">Find Book</button>
         </div>
         <div class="search-results" id="searchResults"></div>
-        <div class="lookup-status" id="lookupStatus">Scan a barcode, snap a cover, enter an ISBN, or search Title/Author.</div>
+        <div class="lookup-status" id="lookupStatus">Scan a barcode, take a barcode photo, snap a cover, enter an ISBN, or search Title/Author.</div>
       </div>
 
       <div class="form-grid">
@@ -1048,6 +1052,7 @@
       toggleScannerBtn: document.getElementById("toggleScannerBtn"),
       torchBtn: document.getElementById("torchBtn"),
       stopScannerBtn: document.getElementById("stopScannerBtn"),
+      barcodeFileInput: document.getElementById("barcodeFileInput"),
       coverFileInput: document.getElementById("coverFileInput"),
       videoWrap: document.getElementById("videoWrap"),
       nativeVideo: document.getElementById("nativeVideo"),
@@ -1928,97 +1933,82 @@
       els.stopScannerBtn.style.display = "none";
     }
 
-    function attachCameraEnhancements(stream) {
-      const track = stream.getVideoTracks()[0];
-      if (!track || typeof track.getCapabilities !== "function") return;
-      const caps = track.getCapabilities();
-
-      if (caps.torch) {
-        els.torchBtn.style.display = "inline-block";
-        els.torchBtn.onclick = async () => {
-          try {
-            torchOn = !torchOn;
-            await track.applyConstraints({ advanced: [{ torch: torchOn }] });
-            els.torchBtn.textContent = torchOn ? "Flashlight On" : "Flashlight";
-          } catch {}
-        };
-      }
-
-      if (caps.focusMode && caps.focusMode.includes("continuous")) {
-        track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
-      }
-      els.nativeVideo.onclick = async () => {
-        try {
-          if (caps.focusMode && caps.focusMode.includes("single-shot")) {
-            await track.applyConstraints({ advanced: [{ focusMode: "single-shot" }] });
-            setTimeout(() => {
-              if (caps.focusMode.includes("continuous")) {
-                track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
-              }
-            }, 800);
-          }
-          els.lookupStatus.textContent = "Refocusing camera...";
-        } catch {}
-      };
-    }
-
     els.toggleScannerBtn.addEventListener("click", async () => {
       await stopScanner();
       els.toggleScannerBtn.style.display = "none";
       els.stopScannerBtn.style.display = "inline-block";
-      els.lookupStatus.textContent = "Starting high-res rear camera...";
-      if ("BarcodeDetector" in window) {
-        try {
-          const detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"] });
-          nativeStream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: "environment" },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 }
-            },
-            audio: false
-          });
-          els.nativeVideo.srcObject = nativeStream;
-          await els.nativeVideo.play();
-          els.videoWrap.style.display = "block";
-          attachCameraEnhancements(nativeStream);
-          els.lookupStatus.textContent = "Hold barcode steady (tap video to refocus)...";
-          scanLoopActive = true;
-          const tick = async () => {
-            if (!scanLoopActive) return;
-            try {
-              const codes = await detector.detect(els.nativeVideo);
-              if (codes.length) {
-                const cleaned = normalizeIsbn(codes[0].rawValue);
-                if (cleaned.length >= 10) { await stopScanner(); await handleScannedCode(cleaned); return; }
-              }
-            } catch {}
-            if (scanLoopActive) requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-          return;
-        } catch {
-          await stopScanner();
-          els.toggleScannerBtn.style.display = "none";
-          els.stopScannerBtn.style.display = "inline-block";
-        }
+      els.lookupStatus.textContent = "Starting rear camera...";
+
+      if (!window.Html5Qrcode) {
+        els.lookupStatus.textContent = "Scanner library didn't load. Enter the ISBN or use Barcode Photo.";
+        await stopScanner();
+        return;
       }
-      if (!window.Html5Qrcode) { els.lookupStatus.textContent = "Camera barcode scanner unavailable here; enter ISBN or use Cover Photo."; await stopScanner(); return; }
+
       try {
         html5QrCode = new Html5Qrcode("reader", {
-          formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.CODE_128]
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.CODE_128
+          ],
+          experimentalFeatures: { useBarCodeDetectorIfSupported: false }
         });
         await html5QrCode.start(
           { facingMode: "environment" },
-          { fps: 12, qrbox: { width: 260, height: 130 } },
-          async decodedText => { const cleaned = normalizeIsbn(decodedText); if (!cleaned) return; await stopScanner(); await handleScannedCode(cleaned); }
+          {
+            fps: 10,
+            qrbox: (viewfinderWidth, viewfinderHeight) => ({
+              width: Math.min(320, Math.floor(viewfinderWidth * 0.85)),
+              height: Math.min(140, Math.floor(viewfinderHeight * 0.45))
+            }),
+            aspectRatio: 1.777
+          },
+          async (decodedText) => {
+            const cleaned = normalizeIsbn(decodedText);
+            if (cleaned.length < 10) return;
+            await stopScanner();
+            await handleScannedCode(cleaned);
+          },
+          () => {}
         );
-        els.lookupStatus.textContent = "Hold the barcode inside the frame...";
+        els.lookupStatus.textContent = "Center the barcode inside the box and hold ~6–8 inches back.";
       } catch (err) {
-        els.lookupStatus.textContent = `Camera blocked or unavailable (${err?.name || "permission error"}).`;
+        els.lookupStatus.textContent = `Camera error: ${err?.message || err}`;
         await stopScanner();
       }
     });
+
+    document.getElementById("scanBarcodePhotoBtn").addEventListener("click", () => {
+      els.barcodeFileInput.value = "";
+      els.barcodeFileInput.click();
+    });
+
+    els.barcodeFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !window.Html5Qrcode) return;
+      els.lookupStatus.textContent = "Reading barcode photo...";
+      try {
+        const fileScanner = new Html5Qrcode("reader", {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.CODE_128
+          ]
+        });
+        const decoded = await fileScanner.scanFile(file, true);
+        await fileScanner.clear();
+        await handleScannedCode(normalizeIsbn(decoded));
+      } catch {
+        els.lookupStatus.textContent = "Couldn't read a barcode in that photo. Try getting slightly closer and avoiding glare.";
+      } finally {
+        e.target.value = "";
+      }
+    });
+
     els.stopScannerBtn.addEventListener("click", stopScanner);
     document.getElementById("scanCoverBtn").addEventListener("click", () => { els.coverFileInput.value = ""; els.coverFileInput.click(); });
 
@@ -2524,7 +2514,7 @@
       populateShelfSelects(activeShelfFilter !== "all" && activeShelfFilter !== "__unassigned__" ? activeShelfFilter : "");
       els.searchResults.innerHTML = "";
       document.getElementById("dialogTitle").textContent = "Add / Scan Book";
-      els.lookupStatus.textContent = "Scan a barcode, snap a cover, enter an ISBN, or search Title/Author.";
+      els.lookupStatus.textContent = "Scan a barcode, take a barcode photo, snap a cover, enter an ISBN, or search Title/Author.";
       els.dialog.showModal();
     });
 

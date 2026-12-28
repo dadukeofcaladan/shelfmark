@@ -34,7 +34,8 @@
 
     .mobile-bar,
     .mobile-close-btn,
-    .sidebar-backdrop {
+    .sidebar-backdrop,
+    .mobile-header-toggle {
       display: none;
     }
 
@@ -521,6 +522,32 @@
 
       main.content { padding: 0 2.35rem 2.5rem 0.95rem; }
       .sticky-shelf-header { top: 52px; padding-top: 0.75rem; padding-bottom: 0.65rem; margin-bottom: 0.95rem; }
+      .mobile-header-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.45rem;
+      }
+      .mobile-header-summary {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--navy);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sticky-shelf-header.collapsed {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+      }
+      .sticky-shelf-header.collapsed .mobile-header-toggle {
+        margin-bottom: 0;
+      }
+      .sticky-shelf-header.collapsed .stats,
+      .sticky-shelf-header.collapsed .toolbar {
+        display: none;
+      }
       .jump-rail { right: 4px; padding: 4px 2px; }
       .jump-rail button { font-size: 0.62rem; padding: 2px 4px; }
       .back-to-top { right: 38px; bottom: 16px; padding: 0.48rem 0.8rem; font-size: 0.8rem; }
@@ -634,7 +661,11 @@
       </div>
 
       <div id="libraryView">
-        <div class="sticky-shelf-header">
+        <div class="sticky-shelf-header" id="stickyShelfHeader">
+          <div class="mobile-header-toggle">
+            <span class="mobile-header-summary" id="mobileHeaderSummary">0 books</span>
+            <button type="button" class="small" id="toggleHeaderBtn" aria-expanded="true">Minimize ▲</button>
+          </div>
           <section class="stats" id="stats"></section>
           <section class="toolbar">
             <input id="searchInput" placeholder="Search title, author, editor, publisher, edition, borrower, ISBN, shelf..." />
@@ -950,6 +981,7 @@
     const STORAGE_KEY = "shelfmark_library_v6";
     const SHELVES_KEY = "shelfmark_shelves_v2";
     const WISHLIST_KEY = "shelfmark_wishlist_v1";
+    const HEADER_COLLAPSED_KEY = "shelfmark_header_collapsed";
     const DEFAULT_SHELVES = ["To Read Stack"];
     const SAMPLES = [];
 
@@ -980,6 +1012,9 @@
       wishlistGrid: document.getElementById("wishlistGrid"),
       libraryView: document.getElementById("libraryView"),
       wishlistView: document.getElementById("wishlistView"),
+      stickyHeader: document.getElementById("stickyShelfHeader"),
+      toggleHeaderBtn: document.getElementById("toggleHeaderBtn"),
+      mobileHeaderSummary: document.getElementById("mobileHeaderSummary"),
       jumpRail: document.getElementById("jumpRail"),
       backToTopBtn: document.getElementById("backToTopBtn"),
       search: document.getElementById("searchInput"),
@@ -1026,6 +1061,20 @@
     els.backToTopBtn.addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+
+    /* Mobile sticky header minimize / maximize */
+    let headerCollapsed = localStorage.getItem(HEADER_COLLAPSED_KEY) === "1";
+    function applyHeaderCollapse() {
+      els.stickyHeader.classList.toggle("collapsed", headerCollapsed);
+      els.toggleHeaderBtn.textContent = headerCollapsed ? "Search & Stats ▼" : "Minimize ▲";
+      els.toggleHeaderBtn.setAttribute("aria-expanded", String(!headerCollapsed));
+    }
+    els.toggleHeaderBtn.addEventListener("click", () => {
+      headerCollapsed = !headerCollapsed;
+      localStorage.setItem(HEADER_COLLAPSED_KEY, headerCollapsed ? "1" : "0");
+      applyHeaderCollapse();
+    });
+    applyHeaderCollapse();
 
     /* Toggle borrower field visibility */
     els.isLoaned.addEventListener("change", () => {
@@ -2230,6 +2279,10 @@
           <div class="stat"><div class="label">Read</div><div class="value">${readCount} / ${total}</div></div>
           <div class="stat"><div class="label">Est. Library Value</div><div class="value">$${Math.round(totalValue).toLocaleString()}</div></div>
         `;
+
+      els.mobileHeaderSummary.textContent = isShareView
+        ? `${total} books · ${readCount} read`
+        : `${total} books · ${readCount} read · $${Math.round(totalValue).toLocaleString()}`;
 
       const filtered = books.filter(b => {
         if (activeShelfFilter === "__unassigned__" && (b.shelf || "").trim() !== "") return false;

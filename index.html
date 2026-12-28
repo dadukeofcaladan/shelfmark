@@ -729,11 +729,43 @@
   </div>
 
   <!-- Share Library Dialog -->
-  <dialog id="shareDialog" style="max-width:480px;">
+  <dialog id="shareDialog" style="max-width:500px;">
     <h2 style="margin:0 0 0.4rem;font-family:'Playfair Display',serif;">Share Your Library</h2>
     <p class="meta" style="margin:0 0 0.85rem;">
-      Publish a read-only snapshot of your books and shelves so friends or collectors can browse what you have. Your private edition notes and edit controls stay hidden.
+      Choose which shelves and details to include in your read-only snapshot.
     </p>
+
+    <div style="display:flex;flex-direction:column;gap:0.75rem;margin-bottom:0.85rem;">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+          <strong style="font-size:0.84rem;color:var(--navy);">Shelves to include</strong>
+          <div style="display:flex;gap:0.35rem;">
+            <button type="button" class="small" id="shareSelectAllBtn">All</button>
+            <button type="button" class="small" id="shareSelectNoneBtn">None</button>
+          </div>
+        </div>
+        <div id="shareShelfChecks" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0.35rem;max-height:140px;overflow-y:auto;padding:0.5rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);"></div>
+      </div>
+
+      <div>
+        <strong style="font-size:0.84rem;color:var(--navy);display:block;margin-bottom:0.35rem;">Fields to show</strong>
+        <div style="display:flex;flex-direction:column;gap:0.35rem;font-size:0.86rem;">
+          <label style="flex-direction:row;align-items:center;gap:0.45rem;color:var(--ink);cursor:pointer;">
+            <input type="checkbox" id="shareShowValue" style="width:auto;" /> Show estimated book values ($)
+          </label>
+          <label style="flex-direction:row;align-items:center;gap:0.45rem;color:var(--ink);cursor:pointer;">
+            <input type="checkbox" id="shareShowReadStatus" checked style="width:auto;" /> Show Read / Unread status
+          </label>
+          <label style="flex-direction:row;align-items:center;gap:0.45rem;color:var(--ink);cursor:pointer;">
+            <input type="checkbox" id="shareShowLoaned" style="width:auto;" /> Show Loaned Out status &amp; borrower
+          </label>
+          <label style="flex-direction:row;align-items:center;gap:0.45rem;color:var(--ink);cursor:pointer;">
+            <input type="checkbox" id="shareShowNotes" style="width:auto;" /> Show edition &amp; condition notes
+          </label>
+        </div>
+      </div>
+    </div>
+
     <div id="shareLinkWrap" style="display:none;margin-bottom:0.85rem;">
       <label>Shareable Link
         <div style="display:flex;gap:0.4rem;">
@@ -742,7 +774,7 @@
         </div>
       </label>
     </div>
-    <div class="lookup-status" id="shareStatus">Click "Update &amp; Share Link" to publish your current catalog.</div>
+    <div class="lookup-status" id="shareStatus">Click "Update &amp; Share Link" to publish your customized snapshot.</div>
     <div class="dialog-actions">
       <button type="button" id="closeShareBtn">Close</button>
       <button type="button" class="primary" id="publishShareBtn">Update &amp; Share Link</button>
@@ -829,7 +861,7 @@
     </div>
     <p class="meta" style="margin:0.4rem 0 0.75rem;">Create preset shelves here so you can assign books from a dropdown and browse them from the sidebar.</p>
     <form id="addShelfForm" style="display:flex;gap:0.45rem;">
-      <input id="newShelfInput" placeholder="e.g. Study - Top Shelf" style="flex:1;" required />
+      <input id="newShelfInput" placeholder="New shelf name..." style="flex:1;" required />
       <button type="submit" class="primary">Add Shelf</button>
     </form>
     <div class="shelf-list" id="shelfList"></div>
@@ -994,6 +1026,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     const shareUidParam = urlParams.get("share");
     let isShareView = Boolean(shareUidParam);
+    let shareSettings = { showValue: false, showReadStatus: true, showLoaned: false, showNotes: false };
 
     let books = loadLocalBooks();
     let wishlist = loadLocalWishlist();
@@ -1287,7 +1320,7 @@
     }
 
     function renderShelfManager() {
-      const sortedShelves = [...shelves].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      const sortedShelves = mergeBookShelvesIntoList(books);
       if (!sortedShelves.length) {
         els.shelfList.innerHTML = `<div class="meta">No preset shelves yet. Add one above.</div>`;
         return;
@@ -1399,15 +1432,44 @@
     function normalizeIsbn(raw) { return (raw || "").replace(/[^0-9X]/gi, "").toUpperCase(); }
 
     /* Share Library */
+    function renderShareShelfChecks() {
+      const allShelves = mergeBookShelvesIntoList(books);
+      const hasUnassigned = books.some(b => !(b.shelf || "").trim());
+      const items = [...allShelves];
+      if (hasUnassigned) items.push("__unassigned__");
+      const wrap = document.getElementById("shareShelfChecks");
+      if (!items.length) {
+        wrap.innerHTML = `<span class="meta">No shelves yet.</span>`;
+        return;
+      }
+      wrap.innerHTML = items.map(s => {
+        const label = s === "__unassigned__" ? "Unassigned" : s;
+        return `
+          <label style="flex-direction:row;align-items:center;gap:0.4rem;color:var(--ink);font-size:0.82rem;cursor:pointer;">
+            <input type="checkbox" class="share-shelf-chk" value="${escapeHtml(s)}" checked style="width:auto;" />
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(label)}</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("shareSelectAllBtn").addEventListener("click", () => {
+      document.querySelectorAll(".share-shelf-chk").forEach(c => { c.checked = true; });
+    });
+    document.getElementById("shareSelectNoneBtn").addEventListener("click", () => {
+      document.querySelectorAll(".share-shelf-chk").forEach(c => { c.checked = false; });
+    });
+
     document.getElementById("shareLibraryBtn").addEventListener("click", () => {
       if (!currentUser) {
         alert("Sign in to your account first to generate a shareable link.");
         return;
       }
+      renderShareShelfChecks();
       const shareUrl = `${window.location.origin}${window.location.pathname}?share=${currentUser.uid}`;
       document.getElementById("shareLinkInput").value = shareUrl;
       document.getElementById("shareLinkWrap").style.display = "block";
-      document.getElementById("shareStatus").textContent = "Click 'Update & Share Link' to publish your latest catalog.";
+      document.getElementById("shareStatus").textContent = "Choose your shelves and fields, then click 'Update & Share Link'.";
       els.shareDialog.showModal();
     });
 
@@ -1427,35 +1489,64 @@
 
     document.getElementById("publishShareBtn").addEventListener("click", async () => {
       if (!currentUser) return;
+      const selectedShelves = new Set(
+        Array.from(document.querySelectorAll(".share-shelf-chk:checked")).map(c => c.value)
+      );
+      if (!selectedShelves.size) {
+        document.getElementById("shareStatus").textContent = "Select at least one shelf to share.";
+        return;
+      }
+      const settings = {
+        showValue: document.getElementById("shareShowValue").checked,
+        showReadStatus: document.getElementById("shareShowReadStatus").checked,
+        showLoaned: document.getElementById("shareShowLoaned").checked,
+        showNotes: document.getElementById("shareShowNotes").checked
+      };
       document.getElementById("shareStatus").textContent = "Publishing snapshot...";
-      const publicBooks = books.map(b => ({
-        id: b.id,
-        title: b.title || "",
-        authorFirst: b.authorFirst || "",
-        authorLast: b.authorLast || "",
-        otherAuthors: b.otherAuthors || "",
-        editor: b.editor || "",
-        author: b.author || "",
-        publisher: b.publisher || "",
-        edition: b.edition || "",
-        pages: b.pages ?? null,
-        year: b.year ?? null,
-        printYear: b.printYear ?? null,
-        format: b.format || "",
-        shelf: b.shelf || "",
-        condition: b.condition || "",
-        rating: b.rating || 0,
-        isRead: Boolean(b.isRead),
-        isLoaned: Boolean(b.isLoaned),
-        loanedTo: b.isLoaned ? (b.loanedTo || "") : "",
-        coverUrl: b.coverUrl || "",
-        isbn: b.isbn || ""
-      }));
+
+      const filteredToShare = books.filter(b => {
+        const key = (b.shelf || "").trim() || "__unassigned__";
+        return selectedShelves.has(key);
+      });
+
+      const publicBooks = filteredToShare.map(b => {
+        const out = {
+          id: b.id,
+          title: b.title || "",
+          authorFirst: b.authorFirst || "",
+          authorLast: b.authorLast || "",
+          otherAuthors: b.otherAuthors || "",
+          editor: b.editor || "",
+          author: b.author || "",
+          publisher: b.publisher || "",
+          edition: b.edition || "",
+          pages: b.pages ?? null,
+          year: b.year ?? null,
+          printYear: b.printYear ?? null,
+          format: b.format || "",
+          shelf: b.shelf || "",
+          condition: b.condition || "",
+          rating: b.rating || 0,
+          coverUrl: b.coverUrl || "",
+          isbn: b.isbn || ""
+        };
+        if (settings.showValue) out.value = getBookValue(b);
+        if (settings.showReadStatus) out.isRead = Boolean(b.isRead);
+        if (settings.showLoaned) {
+          out.isLoaned = Boolean(b.isLoaned);
+          out.loanedTo = b.isLoaned ? (b.loanedTo || "") : "";
+        }
+        if (settings.showNotes) out.notes = b.notes || "";
+        return out;
+      });
+
+      const publishedShelves = Array.from(selectedShelves).filter(s => s !== "__unassigned__");
       try {
         await setDoc(doc(db, "sharedLibraries", currentUser.uid), {
           ownerName: "Alex's Library",
           updatedAt: serverTimestamp(),
-          shelves,
+          settings,
+          shelves: publishedShelves,
           books: publicBooks
         });
         document.getElementById("shareStatus").textContent = `Published ${publicBooks.length} books! Share the link above.`;
@@ -1484,6 +1575,12 @@
         }
         const data = snap.data();
         document.getElementById("shareBannerText").textContent = `Viewing ${data.ownerName || "a shared ShelfMark library"} (read-only)`;
+        shareSettings = {
+          showValue: Boolean(data.settings?.showValue),
+          showReadStatus: data.settings?.showReadStatus !== false,
+          showLoaned: Boolean(data.settings?.showLoaned),
+          showNotes: Boolean(data.settings?.showNotes)
+        };
         shelves = Array.isArray(data.shelves) ? data.shelves : [];
         books = Array.isArray(data.books) ? data.books : [];
         render();
@@ -2109,7 +2206,7 @@
       input.value = "";
     });
     els.shelfList.addEventListener("click", async e => {
-      const sortedShelves = [...shelves].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      const sortedShelves = mergeBookShelvesIntoList(books);
       const renameIdx = e.target.dataset.renameShelf;
       const deleteIdx = e.target.dataset.deleteShelf;
       if (renameIdx !== undefined) {
@@ -2126,7 +2223,12 @@
       } else if (deleteIdx !== undefined) {
         const idx = Number(deleteIdx);
         const target = sortedShelves[idx];
-        if (!confirm(`Remove "${target}" from preset shelves? Books on it will remain intact.`)) return;
+        const attached = books.filter(b => b.shelf === target);
+        const msg = attached.length
+          ? `Remove "${target}" and move its ${attached.length} book(s) to Unassigned?`
+          : `Remove "${target}" from shelves?`;
+        if (!confirm(msg)) return;
+        for (const b of attached) await upsertBook({ ...b, shelf: "" });
         await persistShelves(sortedShelves.filter((_, i) => i !== idx));
         if (activeShelfFilter === target) activeShelfFilter = "all";
         render();
@@ -2317,7 +2419,10 @@
         ? `
           <div class="stat"><div class="label">Books Cataloged</div><div class="value">${total}</div></div>
           <div class="stat"><div class="label">Shelves</div><div class="value">${mergeBookShelvesIntoList(books).length}</div></div>
-          <div class="stat"><div class="label">Read</div><div class="value">${readCount} / ${total}</div></div>
+          ${shareSettings.showValue
+            ? `<div class="stat"><div class="label">Est. Library Value</div><div class="value">$${Math.round(totalValue).toLocaleString()}</div></div>`
+            : `<div class="stat"><div class="label">Read</div><div class="value">${readCount} / ${total}</div></div>`
+          }
         `
         : `
           <div class="stat"><div class="label">Books Cataloged</div><div class="value">${total}</div></div>
@@ -2326,7 +2431,7 @@
         `;
 
       els.mobileHeaderSummary.textContent = isShareView
-        ? `${total} books · ${readCount} read`
+        ? (shareSettings.showValue ? `${total} books · $${Math.round(totalValue).toLocaleString()}` : `${total} books`)
         : `${total} books · ${readCount} read · $${Math.round(totalValue).toLocaleString()}`;
 
       const filtered = books.filter(b => {
@@ -2409,12 +2514,12 @@
               <span class="badge">${escapeHtml(b.format || "Book")}</span>
               <span class="badge">${escapeHtml(b.condition || "Ungraded")}</span>
               ${editionCount > 1 ? `<span class="badge multi">Multiple Editions (×${editionCount})</span>` : ""}
-              ${loanedLabel ? `<span class="badge loaned">${loanedLabel}</span>` : ""}
+              ${(!isShareView || shareSettings.showLoaned) && loanedLabel ? `<span class="badge loaned">${loanedLabel}</span>` : ""}
               ${b.shelf ? `<span class="badge">${escapeHtml(b.shelf)}</span>` : ""}
-              <span class="badge">${b.isRead ? "Read" : "Unread"}</span>
-              ${isShareView ? "" : `<span class="badge">${valText}</span>`}
+              ${!isShareView || shareSettings.showReadStatus ? `<span class="badge">${b.isRead ? "Read" : "Unread"}</span>` : ""}
+              ${!isShareView || shareSettings.showValue ? `<span class="badge">${valText}</span>` : ""}
             </div>
-            ${!isShareView && b.notes ? `<div class="meta">${escapeHtml(b.notes)}</div>` : ""}
+            ${(!isShareView || shareSettings.showNotes) && b.notes ? `<div class="meta">${escapeHtml(b.notes)}</div>` : ""}
             <div class="comps">
               <a href="${ebayUrl}" target="_blank" rel="noopener">eBay Sold</a>
               <a href="${abeUrl}" target="_blank" rel="noopener">AbeBooks</a>

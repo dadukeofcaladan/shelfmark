@@ -195,6 +195,70 @@
       box-shadow: 0 8px 18px -14px rgba(16, 32, 51, 0.22);
     }
 
+    /* Top 5 / Featured Showcase */
+    .showcase-wrap {
+      margin-bottom: 1.15rem;
+      padding: 0.9rem 1rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--orange);
+      border-radius: 12px;
+    }
+    .showcase-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.7rem;
+    }
+    .showcase-header h2 {
+      margin: 0;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 1.05rem;
+      color: var(--navy);
+    }
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+    .showcase-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.35rem;
+      cursor: pointer;
+    }
+    .showcase-cover {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      max-width: 112px;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #E8EEF5;
+      box-shadow: 0 3px 8px rgba(16, 32, 51, 0.08);
+    }
+    .showcase-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .showcase-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.2;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .showcase-sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
     /* Read-only share banner */
     .share-banner {
       display: none;
@@ -392,7 +456,7 @@
     .comps a { color: var(--navy); text-decoration: underline; }
     .card-actions { display: flex; gap: 0.4rem; margin-top: auto; padding-top: 0.35rem; }
 
-    /* Wishlist header */
+    /* Wishlist & Guide header */
     .wishlist-header {
       display: flex;
       justify-content: space-between;
@@ -527,6 +591,11 @@
 
       main.content { padding: 0 2.35rem 2.5rem 0.95rem; }
       .sticky-shelf-header { top: 52px; padding-top: 0.75rem; padding-bottom: 0.65rem; margin-bottom: 0.95rem; }
+      .showcase-grid {
+        grid-template-columns: repeat(5, minmax(92px, 1fr));
+        overflow-x: auto;
+        padding-bottom: 0.25rem;
+      }
       .mobile-header-toggle {
         display: flex;
         align-items: center;
@@ -631,6 +700,9 @@
             <span>Books I Want</span>
             <span class="nav-count" id="countWishlist">0</span>
           </button>
+          <button type="button" class="nav-btn" data-view-nav="guide" id="guideNavBtn">
+            <span>Collector's Guide</span>
+          </button>
         </nav>
         <div class="read-progress-wrap">
           <div class="read-progress-track">
@@ -710,6 +782,15 @@
             </select>
           </section>
         </div>
+
+        <section class="showcase-wrap" id="showcaseWrap" style="display:none;">
+          <div class="showcase-header">
+            <h2>★ Top 5 Favorites</h2>
+            <span class="meta" id="showcaseCount"></span>
+          </div>
+          <div class="showcase-grid" id="showcaseGrid"></div>
+        </section>
+
         <section class="grid" id="bookGrid"></section>
       </div>
 
@@ -722,6 +803,46 @@
           <button type="button" class="primary" id="addWishBtn">+ Add to Wishlist</button>
         </div>
         <section class="grid" id="wishlistGrid"></section>
+      </div>
+
+      <div id="guideView" style="display:none;padding-top:1.25rem;">
+        <div class="wishlist-header" style="padding-top:0;">
+          <div>
+            <h2>Collector's Guide</h2>
+            <div class="meta">Quick reference for book formats, condition grades, edges, and printings.</div>
+          </div>
+        </div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));">
+          <article class="card">
+            <h3 class="title">Book Formats</h3>
+            <div class="meta" style="display:flex;flex-direction:column;gap:0.45rem;">
+              <div><strong>Hardcover (with Dust Jacket):</strong> Rigid boards wrapped in a removable paper jacket. For modern collectibles, the jacket often accounts for 50–80% of the book's value.</div>
+              <div><strong>Hardcover (Cloth / Boards Only):</strong> Rigid boards without a dust jacket (either originally issued naked, like some leather/foil editions, or missing a jacket).</div>
+              <div><strong>Trade Paperback:</strong> Larger softcover (usually 5.5"×8.5" or 6"×9") with heavier cover stock and better paper quality than mass market editions.</div>
+              <div><strong>Mass Market Paperback:</strong> Compact, pocket-sized softcover (usually ~4.25"×6.75") printed on cheaper newsprint-like paper; prone to spine creasing.</div>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3 class="title">Condition Grades</h3>
+            <div class="meta" style="display:flex;flex-direction:column;gap:0.45rem;">
+              <div><strong>Fine (F):</strong> Looks virtually unread and crisp, with sharp corners, tight binding, and no defects.</div>
+              <div><strong>Near Fine (NF):</strong> Almost Fine, with only minor shelf wear, light rubbing, or a tiny imperfection.</div>
+              <div><strong>Very Good (VG):</strong> Shows normal reading/handling wear (mild edge wear, slight fading, light creasing) but no major tears or loose pages.</div>
+              <div><strong>Good (G):</strong> Complete and readable, with heavier wear, soiled edges, creased spine, or small tears/chips.</div>
+              <div><strong>Fair:</strong> Heavily worn—loose binding, water staining, heavy writing, or missing dust jacket/endpapers—still intact as a reading copy.</div>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3 class="title">Editions, Edges &amp; Pricing</h3>
+            <div class="meta" style="display:flex;flex-direction:column;gap:0.45rem;">
+              <div><strong>Edition vs. Printing:</strong> The copyright page number line (e.g., <code>10 9 8 7 6 5 4 3 2 1</code>) indicates the printing. A <code>1</code> usually signals a true first printing; Book Club Editions (BCE) often have a small debossed dot/square on the back board and no printed price on the jacket flap.</div>
+              <div><strong>Sprayed / Stenciled Edges:</strong> Decorative colored or patterned ink applied to the outer page edges (popular on special/collector editions). Keep them out of direct sunlight to prevent fading.</div>
+              <div><strong>Deckle / Gilded Edges:</strong> <em>Deckle</em> edges are intentionally rough/untrimmed; <em>Gilded</em> edges are finished in metallic foil (often gold or silver).</div>
+            </div>
+          </article>
+        </div>
       </div>
     </main>
     <nav class="jump-rail" id="jumpRail" aria-label="Quick jump index"></nav>
@@ -957,6 +1078,14 @@
             <option>N/A</option>
           </select>
         </label>
+        <label>Page Edges
+          <select id="edges">
+            <option value="">Plain</option>
+            <option value="Sprayed / Stenciled">Sprayed / Stenciled</option>
+            <option value="Gilded / Painted">Gilded / Painted</option>
+            <option value="Deckle">Deckle</option>
+          </select>
+        </label>
         <label>Rating (0–5)
           <select id="rating">
             <option value="0">Unrated</option>
@@ -973,6 +1102,9 @@
         </label>
         <label>
           <span><input type="checkbox" id="isLoaned" style="width:auto;margin-right:0.35rem;" />Loaned out to someone</span>
+        </label>
+        <label>
+          <span><input type="checkbox" id="isFavorite" style="width:auto;margin-right:0.35rem;" />Pin to Top 5 Showcase</span>
         </label>
         <label class="full" id="borrowerWrap" style="display:none;">Borrower Name
           <input id="loanedTo" placeholder="Who has this book?" />
@@ -1033,7 +1165,7 @@
     let currentFilteredBooks = [];
     let shelves = loadLocalShelves();
     let pendingImportRows = [];
-    let activeView = "library"; // "library" | "wishlist"
+    let activeView = "library"; // "library" | "wishlist" | "guide"
     let activeStatusFilter = "all";
     let activeShelfFilter = "all";
     let currentUser = null;
@@ -1049,9 +1181,13 @@
     const els = {
       stats: document.getElementById("stats"),
       grid: document.getElementById("bookGrid"),
+      showcaseWrap: document.getElementById("showcaseWrap"),
+      showcaseGrid: document.getElementById("showcaseGrid"),
+      showcaseCount: document.getElementById("showcaseCount"),
       wishlistGrid: document.getElementById("wishlistGrid"),
       libraryView: document.getElementById("libraryView"),
       wishlistView: document.getElementById("wishlistView"),
+      guideView: document.getElementById("guideView"),
       stickyHeader: document.getElementById("stickyShelfHeader"),
       toggleHeaderBtn: document.getElementById("toggleHeaderBtn"),
       mobileHeaderSummary: document.getElementById("mobileHeaderSummary"),
@@ -1190,6 +1326,13 @@
       return pub || prt || "";
     }
 
+    function formatUpdatedDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    }
+
     function compareByMode(a, b, mode) {
       if (!mode || mode === "none") return 0;
       if (mode === "author_asc") return formatAuthorSortKey(a).localeCompare(formatAuthorSortKey(b));
@@ -1317,6 +1460,7 @@
         btn.classList.toggle("active", activeView === "library" && btn.dataset.statusNav === activeStatusFilter);
       });
       document.getElementById("wishlistNavBtn").classList.toggle("active", activeView === "wishlist");
+      document.getElementById("guideNavBtn").classList.toggle("active", activeView === "guide");
     }
 
     function renderShelfManager() {
@@ -1524,13 +1668,18 @@
           year: b.year ?? null,
           printYear: b.printYear ?? null,
           format: b.format || "",
+          edges: b.edges || "",
           shelf: b.shelf || "",
           condition: b.condition || "",
           rating: b.rating || 0,
+          isFavorite: Boolean(b.isFavorite),
           coverUrl: b.coverUrl || "",
           isbn: b.isbn || ""
         };
-        if (settings.showValue) out.value = getBookValue(b);
+        if (settings.showValue) {
+          out.value = getBookValue(b);
+          out.valueUpdatedAt = b.valueUpdatedAt || "";
+        }
         if (settings.showReadStatus) out.isRead = Boolean(b.isRead);
         if (settings.showLoaned) {
           out.isLoaned = Boolean(b.isLoaned);
@@ -1706,6 +1855,7 @@
       const year = parseNumOrNull(pickField(row, ["yearpublished", "year", "publicationyear", "pubyear", "date"]));
       const printYear = parseNumOrNull(pickField(row, ["yearprinted", "printyear", "printingyear", "impressionyear"]));
       const format = pickField(row, ["format", "binding", "type"]) || "Hardcover";
+      const edges = pickField(row, ["edges", "pageedges", "edgefinish"]);
       const shelf = pickField(row, ["shelf", "shelflocation", "location", "bookshelf"]);
       const condition = pickField(row, ["condition", "grade"]) || "Very Good";
       const jacket = pickField(row, ["jacket", "dustjacket", "dj"]) || "Intact / Fine";
@@ -1715,6 +1865,7 @@
       const loVal = parseNumOrNull(pickField(row, ["vallow", "estvaluelow", "valuelow", "minvalue"]));
       const hiVal = parseNumOrNull(pickField(row, ["valhigh", "estvaluehigh", "valuehigh", "maxvalue"]));
       const value = singleVal ?? (loVal !== null && hiVal !== null ? Math.round((loVal + hiVal) / 2) : (loVal ?? hiVal));
+      const valueUpdatedAt = value !== null ? new Date().toISOString() : "";
       const isRead = parseBool(pickField(row, ["isread", "read", "status", "finished"]));
       const loanedTo = pickField(row, ["loanedto", "borrower", "borrowedby"]);
       const isLoaned = Boolean(loanedTo);
@@ -1726,8 +1877,8 @@
         id: crypto.randomUUID(),
         title, authorFirst, authorLast, otherAuthors, editor,
         author: [authorFirst, authorLast].filter(Boolean).join(" ").trim() || rawAuthor,
-        publisher, edition, pages, year, printYear, isbn, upc, format, coverUrl,
-        shelf, condition, jacket, rating, value, isRead, isLoaned, loanedTo, notes
+        publisher, edition, pages, year, printYear, isbn, upc, format, edges, coverUrl,
+        shelf, condition, jacket, rating, value, valueUpdatedAt, isRead, isLoaned, loanedTo, isFavorite: false, notes
       };
     }
 
@@ -1803,7 +1954,7 @@
       const rows = [{
         "Title": "", "Author First Name": "", "Author Last Name": "", "Additional Authors": "",
         "Editor": "", "Publisher": "", "Edition": "", "Pages": "", "ISBN": "",
-        "Year Published": "", "Year Printed": "", "Format": "Hardcover", "Shelf": "To Read Stack",
+        "Year Published": "", "Year Printed": "", "Format": "Hardcover", "Edges": "", "Shelf": "To Read Stack",
         "Condition": "Very Good", "Dust Jacket": "Intact / Fine", "Rating": "", "Value": "",
         "Read": "No", "Loaned To": "", "Cover URL": "", "Notes": ""
       }];
@@ -2243,7 +2394,12 @@
       const b = books.find(x => x.id === id);
       if (!b) return;
       const rawVal = document.getElementById("quickValue").value;
-      const updated = { ...b, value: rawVal === "" ? null : Number(rawVal) };
+      const nextVal = rawVal === "" ? null : Number(rawVal);
+      const updated = {
+        ...b,
+        value: nextVal,
+        valueUpdatedAt: nextVal === null ? "" : new Date().toISOString()
+      };
       delete updated.valLow;
       delete updated.valHigh;
       await upsertBook(updated);
@@ -2277,12 +2433,14 @@
       populateShelfSelects(b.shelf || "");
       document.getElementById("condition").value = b.condition || "Very Good";
       document.getElementById("jacket").value = b.jacket || "Intact / Fine";
+      document.getElementById("edges").value = b.edges || "";
       document.getElementById("rating").value = String(b.rating || 0);
       document.getElementById("value").value = currentVal ?? "";
       document.getElementById("isRead").checked = Boolean(b.isRead);
       els.isLoaned.checked = Boolean(b.isLoaned);
       els.loanedTo.value = b.loanedTo || "";
       els.borrowerWrap.style.display = b.isLoaned ? "flex" : "none";
+      document.getElementById("isFavorite").checked = Boolean(b.isFavorite);
       document.getElementById("notes").value = b.notes || "";
       els.searchResults.innerHTML = "";
 
@@ -2298,6 +2456,14 @@
 
     async function saveCurrentBookFromForm() {
       const id = document.getElementById("bookId").value || crypto.randomUUID();
+      const isFavorite = document.getElementById("isFavorite").checked;
+      if (isFavorite) {
+        const otherFavs = books.filter(x => x.isFavorite && x.id !== id);
+        if (otherFavs.length >= 5) {
+          alert("Your Top 5 is full! Unpin one of your other favorites first.");
+          return id;
+        }
+      }
       const chosenShelf = els.shelfSelect.value.trim();
       const authorFirst = document.getElementById("authorFirst").value.trim();
       const authorLast = document.getElementById("authorLast").value.trim();
@@ -2305,6 +2471,12 @@
       const editor = document.getElementById("editor").value.trim();
       const combinedAuthor = [authorFirst, authorLast].filter(Boolean).join(" ").trim();
       const rawVal = document.getElementById("value").value;
+      const nextValue = rawVal === "" ? null : Number(rawVal);
+      const existingBook = books.find(x => x.id === id);
+      const prevValue = existingBook ? getBookValue(existingBook) : null;
+      const valueUpdatedAt = nextValue !== prevValue
+        ? (nextValue === null ? "" : new Date().toISOString())
+        : (existingBook?.valueUpdatedAt || (nextValue !== null ? new Date().toISOString() : ""));
       const isLoaned = els.isLoaned.checked;
       const loanedTo = isLoaned ? els.loanedTo.value.trim() : "";
 
@@ -2325,11 +2497,14 @@
         shelf: chosenShelf,
         condition: document.getElementById("condition").value,
         jacket: document.getElementById("jacket").value,
+        edges: document.getElementById("edges").value,
         rating: Number(document.getElementById("rating").value) || 0,
-        value: rawVal === "" ? null : Number(rawVal),
+        value: nextValue,
+        valueUpdatedAt,
         isRead: document.getElementById("isRead").checked,
         isLoaned,
         loanedTo,
+        isFavorite,
         notes: document.getElementById("notes").value.trim()
       };
       await upsertBook(entry);
@@ -2393,19 +2568,54 @@
       }).join("");
     }
 
+    function renderShowcase() {
+      const favs = books.filter(b => b.isFavorite).slice(0, 5);
+      if (!favs.length) {
+        els.showcaseWrap.style.display = "none";
+        return;
+      }
+      els.showcaseWrap.style.display = "block";
+      els.showcaseCount.textContent = `${favs.length} / 5 pinned`;
+      els.showcaseGrid.innerHTML = favs.map(b => {
+        const coverSrc = resolveCoverUrl(b);
+        const fallbackText = escapeHtml((b.title || "Book").slice(0, 24));
+        const coverHtml = coverSrc
+          ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title)}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=&quot;cover-fallback&quot;>${fallbackText}</div>'" />`
+          : `<div class="cover-fallback">${fallbackText}</div>`;
+        const sub = b.edition || b.printYear || b.year || "";
+        return `
+          <div class="showcase-item" data-jump-fav="${b.id}" title="Jump to ${escapeHtml(b.title)}">
+            <div class="showcase-cover">${coverHtml}</div>
+            <div class="showcase-title">${escapeHtml(b.title)}</div>
+            ${sub ? `<div class="showcase-sub">${escapeHtml(sub)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
     function render() {
       renderSidebarShelves();
 
       if (activeView === "wishlist") {
         els.libraryView.style.display = "none";
         els.wishlistView.style.display = "block";
+        els.guideView.style.display = "none";
         els.jumpRail.style.display = "none";
         renderWishlist();
         return;
       }
 
+      if (activeView === "guide") {
+        els.libraryView.style.display = "none";
+        els.wishlistView.style.display = "none";
+        els.guideView.style.display = "block";
+        els.jumpRail.style.display = "none";
+        return;
+      }
+
       els.libraryView.style.display = "block";
       els.wishlistView.style.display = "none";
+      els.guideView.style.display = "none";
 
       const q = els.search.value.trim().toLowerCase();
       const sort1 = els.sortBy.value;
@@ -2445,7 +2655,7 @@
         const { first, last } = getAuthorParts(b);
         return [
           b.title, b.author, first, last, `${first} ${last}`, `${last}, ${first}`,
-          b.otherAuthors, b.editor, b.publisher, b.edition, b.isbn, b.upc, b.shelf, b.notes,
+          b.otherAuthors, b.editor, b.publisher, b.edition, b.edges, b.isbn, b.upc, b.shelf, b.notes,
           b.loanedTo, b.year ? String(b.year) : "", b.printYear ? String(b.printYear) : ""
         ].some(v => (v || "").toLowerCase().includes(q));
       });
@@ -2473,7 +2683,8 @@
       els.grid.innerHTML = filtered.map(b => {
         const numericVal = getBookValue(b);
         const hasVal = numericVal !== null;
-        const valText = hasVal ? `$${numericVal}` : "No value yet";
+        const valUpdated = hasVal ? formatUpdatedDate(b.valueUpdatedAt) : "";
+        const valText = hasVal ? `$${numericVal}${valUpdated ? ` · ${valUpdated}` : ""}` : "No value yet";
         const primaryAuthor = formatPrimaryAuthor(b);
         const term = encodeURIComponent(b.isbn || b.upc || `${b.title} ${primaryAuthor}`);
         const ebayUrl = `https://www.ebay.com/sch/i.html?_nkw=${term}&LH_Sold=1&LH_Complete=1`;
@@ -2513,6 +2724,8 @@
             <div class="badges">
               <span class="badge">${escapeHtml(b.format || "Book")}</span>
               <span class="badge">${escapeHtml(b.condition || "Ungraded")}</span>
+              ${b.isFavorite ? `<span class="badge multi">★ Top 5</span>` : ""}
+              ${b.edges ? `<span class="badge multi">${escapeHtml(b.edges)}</span>` : ""}
               ${editionCount > 1 ? `<span class="badge multi">Multiple Editions (×${editionCount})</span>` : ""}
               ${(!isShareView || shareSettings.showLoaned) && loanedLabel ? `<span class="badge loaned">${loanedLabel}</span>` : ""}
               ${b.shelf ? `<span class="badge">${escapeHtml(b.shelf)}</span>` : ""}
@@ -2542,8 +2755,19 @@
           : `<p class="meta">No matching books.</p>`
       );
 
+      renderShowcase();
       renderJumpRail(filtered, sort1);
     }
+
+    els.showcaseGrid.addEventListener("click", e => {
+      const item = e.target.closest("[data-jump-fav]");
+      if (!item) return;
+      const card = document.getElementById(`book-${item.dataset.jumpFav}`);
+      if (!card) return;
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.style.outline = "2px solid var(--orange)";
+      setTimeout(() => { card.style.outline = ""; }, 1100);
+    });
 
     els.jumpRail.addEventListener("click", e => {
       const targetId = e.target.dataset.jumpId;
@@ -2591,11 +2815,13 @@
         document.getElementById("isbn").value = b.isbn || "";
         document.getElementById("coverUrl").value = b.coverUrl || "";
         document.getElementById("format").value = b.format || "Hardcover";
+        document.getElementById("edges").value = b.edges || "";
         populateShelfSelects(b.shelf || "");
         document.getElementById("isRead").checked = Boolean(b.isRead);
         els.isLoaned.checked = false;
         els.loanedTo.value = "";
         els.borrowerWrap.style.display = "none";
+        document.getElementById("isFavorite").checked = false;
         document.getElementById("editNavBtns").style.display = "none";
         document.getElementById("saveAndNextBtn").style.display = "none";
         els.searchResults.innerHTML = "";
@@ -2611,9 +2837,11 @@
       els.form.reset();
       document.getElementById("bookId").value = "";
       document.getElementById("coverUrl").value = "";
+      document.getElementById("edges").value = "";
       els.isLoaned.checked = false;
       els.loanedTo.value = "";
       els.borrowerWrap.style.display = "none";
+      document.getElementById("isFavorite").checked = false;
       document.getElementById("editNavBtns").style.display = "none";
       document.getElementById("saveAndNextBtn").style.display = "none";
       populateShelfSelects(activeShelfFilter !== "all" && activeShelfFilter !== "__unassigned__" ? activeShelfFilter : "");
